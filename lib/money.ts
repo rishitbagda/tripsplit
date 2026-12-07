@@ -233,3 +233,35 @@ export function settleBalances(balances: Record<string, number>): Settlement {
     return greedy();
   }
 }
+
+/** Apply recorded, non-voided payments to the frozen settlement plan and balances. */
+export function settlementProgress(
+  transfers: readonly Transfer[],
+  netBalances: Readonly<Record<string, number>>,
+  payments: readonly Transfer[],
+) {
+  const remainingNet = new Map(Object.entries(netBalances).map(([id, net]) => [id, BigInt(net)]));
+  const paidByPair = new Map<string, bigint>();
+  const pairKey = (from: string, to: string) => JSON.stringify([from, to]);
+  for (const { from, to, amountPaise } of payments) {
+    const amount = BigInt(amountPaise);
+    const pair = pairKey(from, to);
+    paidByPair.set(pair, (paidByPair.get(pair) ?? 0n) + amount);
+    remainingNet.set(from, remainingNet.get(from)! + amount);
+    remainingNet.set(to, remainingNet.get(to)! - amount);
+  }
+
+  let totalPlanned = 0n;
+  let totalPaid = 0n;
+  const progress = transfers.map(({ from, to, amountPaise }) => {
+    const planned = BigInt(amountPaise);
+    const pair = pairKey(from, to);
+    const recorded = paidByPair.get(pair) ?? 0n;
+    const paid = recorded < planned ? recorded : planned;
+    paidByPair.set(pair, recorded - paid);
+    totalPlanned += planned;
+    totalPaid += paid;
+    return { paid, remaining: planned - paid };
+  });
+  return { progress, remainingNet, totalPlanned, totalPaid };
+}

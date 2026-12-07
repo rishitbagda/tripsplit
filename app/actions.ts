@@ -1,6 +1,6 @@
 "use server";
 
-import { authenticatedState, createMembership, joinMembership, tripRpc, TripServiceError } from "../lib/supabase-admin";
+import { authenticatedState, createMembership, joinMembership, paymentRpc, tripRpc, TripServiceError } from "../lib/supabase-admin";
 import { assertSameOrigin, getSession, setSession } from "../lib/trip-session";
 import { categories, legModes, paise, validDay, type TripState } from "../lib/trip-types";
 
@@ -118,6 +118,8 @@ type Operation =
   | { kind: "role"; id: string }
   | { kind: "mark-left"; id: string }
   | { kind: "save-expense"; expense?: { id: string; version: number } }
+  | { kind: "record-payment"; from: string; to: string }
+  | { kind: "void-payment"; id: string }
   | { kind: "delete-expense"; id: string; version: number }
   | { kind: "save-stop"; id?: string; version: number }
   | { kind: "remove-stop"; id: string; version: number }
@@ -170,6 +172,18 @@ export async function writeTrip(operation: Operation, form: FormData): Promise<O
         }
         break;
       }
+      case "record-payment": {
+        const amount = paise(value(form, "amount"));
+        if (amount <= 0) throw new FormError("Enter a positive amount with up to two decimal places.");
+        await paymentRpc("record_settlement_payment", session, {
+          p_from_member_id: operation.from, p_to_member_id: operation.to,
+          p_amount_minor: amount, p_request_id: required(form, "request_id"),
+        });
+        break;
+      }
+      case "void-payment":
+        await paymentRpc("void_settlement_payment", session, { p_payment_id: operation.id });
+        break;
       case "delete-expense":
         await call("delete_expense", session, { expense_id: operation.id, expected_version: operation.version });
         break;

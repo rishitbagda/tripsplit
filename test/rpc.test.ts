@@ -60,6 +60,7 @@ test("service RPCs have restricted grants and demo seeding requires database opt
     "delete_expense", "add_stop", "edit_stop", "remove_stop", "reorder_stops", "set_leg_mode",
     "leave_trip", "mark_left", "update_trip_settings", "set_member_role", "get_trip_state",
     "close_trip", "seed_demo_trip",
+    "record_settlement_payment", "void_settlement_payment", "list_settlement_payments",
   ];
   const exposed = await value<string[]>(`
     select jsonb_agg(distinct p.proname order by p.proname)
@@ -212,7 +213,7 @@ test("SQL exact split, equal rounding and settlement agree with the TypeScript i
 
 // Keep the first transaction open until pg_stat_activity confirms the second
 // connection is waiting on its row lock.
-async function raceEdits(first: string, second: string) {
+async function raceWrites(first: string, second: string, rejection: RegExp) {
   const holder = spawn(psql, args);
   const holderDone = once(holder, "close");
   let errors = "";
@@ -224,21 +225,21 @@ async function raceEdits(first: string, second: string) {
       seen += chunk;
       if (seen.includes("holder_ready")) resolve();
     });
-    void holderDone.then(() => reject(new Error(errors || "Edit lock holder exited early")), reject);
+    void holderDone.then(() => reject(new Error(errors || "Trip lock holder exited early")), reject);
   });
-  const name = "tripsplit_edit_" + randomUUID();
+  const name = "tripsplit_race_" + randomUUID();
   holder.stdin.write(`begin; set local role service_role; ${first}\n\\echo holder_ready\n`);
   let contender: ReturnType<typeof assert.rejects> | undefined;
   try {
     await ready;
-    contender = assert.rejects(sql(`set application_name = ${literal(name)}; ${second}`), /PT409: Expense version conflict/);
+    contender = assert.rejects(sql(`set application_name = ${literal(name)}; ${second}`), rejection);
     void contender.catch(() => {});
     const deadline = Date.now() + 5000;
     while (true) {
       const waiting = await value<boolean>(`select to_jsonb(exists(select 1 from pg_stat_activity
         where application_name = ${literal(name)} and wait_event_type = 'Lock'));`, "");
       if (waiting) break;
-      assert.ok(Date.now() < deadline, "second edit never waited on the trip lock");
+      assert.ok(Date.now() < deadline, "second write never waited on the trip lock");
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
     holder.stdin.end("commit;\n");
@@ -308,7 +309,7 @@ test("persisted mid-trip join, refresh-sync, overrides and concurrent edits", as
     const edit = (token: string, title: string) => `select public.edit_expense(
       '${trip}', '${token}', '${expense.id}', 1, '${title}', '${a}', 40001, '${day1}',
       'shopping', 'exact', ${uuidArray([a])}, ${json({ [a]: 40001 })}, 'new notes');`;
-    await raceEdits(edit(admin, "Winning edit"), edit(member, "Stale edit"));
+    await raceWrites(edit(admin, "Winning edit"), edit(member, "Stale edit"), /PT409: Expense version conflict/);
     const edited = (await state(member)).expenses.find((row) => row.id === expense.id)!;
     assert.equal(edited.title, "Winning edit");
     assert.equal(edited.version, 2);
@@ -358,6 +359,78 @@ test("persisted mid-trip join, refresh-sync, overrides and concurrent edits", as
       delete from public.expense_splits where trip_id = '${trip}';
       delete from public.expenses where trip_id = '${trip}';
       delete from public.stops where trip_id = '${trip}';
+      delete from public.members where trip_id = '${trip}';
+      delete from public.trips where id = '${trip}';
+      commit;`, "");
+  }
+});
+
+test("closed-trip payments are authorized, idempotent, auditable and bounded by the frozen plan", async () => {
+  const adminId = randomUUID();
+  const session = await value<Session>(`
+    select to_jsonb(t) from public.create_trip('Payments', null, null, null, null,
+      'INR', 'Admin', 'UTC', clock_timestamp(), '${adminId}') t;
+  `, "");
+  const { trip_id: trip, session_token: admin, join_code: code } = session;
+  type Joined = { member_id: string; session_token: string };
+  type Payment = { id: string; amount_minor: number; voided_at: string | null; voided_by_member_id: string | null };
+  const join = (name: string) => value<Joined>(`select to_jsonb(j) from public.join_trip('${code}', '${name}') j;`);
+  const list = (token: string) => value<Payment[]>(`select public.list_settlement_payments('${trip}', '${token}');`);
+  try {
+    const payer = await join("Payer");
+    const recipient = await join("Recipient");
+    const observer = await join("Observer");
+    const from = payer.member_id;
+    const to = recipient.member_id;
+    const token = payer.session_token;
+    const record = (actor: string, amount: number, request = randomUUID(), sender = from, receiver = to) =>
+      `select public.record_settlement_payment('${trip}', '${actor}', '${sender}', '${receiver}', ${amount}, '${request}');`;
+    const voidPayment = (actor: string, id: string) =>
+      `select public.void_settlement_payment('${trip}', '${actor}', '${id}');`;
+    const frozen = () => sql(`select encode(jsonb_send(close_analysis), 'hex') from public.trips where id = '${trip}';`, "");
+
+    await assert.rejects(sql(record(token, 5000)), /PT409: Payments can only be recorded on a closed trip/);
+    await sql(`select public.create_expense('${trip}', '${recipient.session_token}', gen_random_uuid(),
+      'Shared stay', '${to}', 5000, (clock_timestamp() at time zone 'UTC')::date, 'stay', 'equal', ${uuidArray([from])}, null);`);
+    await sql(`select public.mark_left('${trip}', '${admin}', '${from}');`);
+    await sql(`select public.close_trip('${trip}', '${admin}');`);
+    const before = await frozen();
+    assert.ok(before.length > 0);
+    assert.deepEqual(await list(token), []);
+    await assert.rejects(list("0".repeat(64)), /PT401/);
+    await assert.rejects(sql(record(admin, 100, randomUUID(), to, from)), /PT400: This transfer is not in the settlement plan/);
+    await assert.rejects(sql(record(observer.session_token, 100)), /PT403/);
+    await assert.rejects(sql(record(token, 0)), /PT400/);
+
+    const request = randomUUID();
+    const part = await value<Payment>(record(token, 2000, request));
+    assert.equal(part.amount_minor, 2000);
+    assert.deepEqual(await value(record(token, 2000, request)), part);
+    await assert.rejects(sql(record(token, 2001, request)), /PT409: This payment request was already used/);
+    await assert.rejects(sql(record(token, 3001)), /PT409: That is more than is still owed/);
+
+    const full = await value<Payment>(record(recipient.session_token, 3000));
+    assert.equal(full.amount_minor, 3000);
+    assert.deepEqual((await list(observer.session_token)).map(({ id }) => id), [full.id, part.id]);
+    await assert.rejects(sql(record(token, 1)), /PT409: That is more than is still owed/);
+    await assert.rejects(sql(voidPayment(recipient.session_token, part.id)), /PT403/);
+    const voided = await value<Payment>(voidPayment(token, part.id));
+    assert.ok(voided.voided_at);
+    assert.equal(voided.voided_by_member_id, from);
+    assert.deepEqual(await value(voidPayment(admin, part.id)), voided);
+    assert.deepEqual(await value(record(token, 2000, request)), voided);
+
+    await raceWrites(record(admin, 2000), record(token, 2000), /PT409: That is more than is still owed/);
+    const history = await list(admin);
+    assert.equal(history.length, 3);
+    assert.equal(history.filter((row) => !row.voided_at).reduce((sum, row) => sum + row.amount_minor, 0), 5000);
+    assert.equal(await frozen(), before);
+  } finally {
+    await sql(`begin;
+      delete from public.settlement_payments where trip_id = '${trip}';
+      delete from public.activity_log where trip_id = '${trip}';
+      delete from public.expense_splits where trip_id = '${trip}';
+      delete from public.expenses where trip_id = '${trip}';
       delete from public.members where trip_id = '${trip}';
       delete from public.trips where id = '${trip}';
       commit;`, "");
