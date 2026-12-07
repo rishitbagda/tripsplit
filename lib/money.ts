@@ -112,7 +112,124 @@ export function computeBalances(expenses: Expense[]): Record<string, number> {
   return Object.fromEntries(Array.from(balances, ([id, net]) => [id, Number(net)]));
 }
 
-/** Produces transfers from member balances in paise. Reserved for stage 2. */
-export function settleBalances(balances: Record<string, number>): Transfer[] {
-  throw new Error("settlement algorithm lands in stage 2");
+// Settlement policy PENDING final decision.
+export type Settlement = {
+  algorithm: "exact" | "greedy";
+  simplified: boolean;
+  transfers: Transfer[];
+};
+
+const compareId = (a: string, b: string) => (a === b ? 0 : a < b ? -1 : 1);
+const compareTransfer = (a: Transfer, b: Transfer) =>
+  compareId(a.from, b.from) || compareId(a.to, b.to) || a.amountPaise - b.amountPaise;
+
+function comparePlans(a: Transfer[], b: Transfer[]): number {
+  for (let i = 0; i < a.length; i++) {
+    const comparison = compareTransfer(a[i], b[i]);
+    if (comparison) return comparison;
+  }
+  return 0;
+}
+
+export function settleBalances(balances: Record<string, number>): Settlement {
+  const deadline = performance.now() + 2000;
+  const entries = Object.entries(balances).sort(([a], [b]) => compareId(a, b));
+  let credit = 0n;
+  let debt = 0n;
+  for (const [, amount] of entries) {
+    if (!Number.isSafeInteger(amount)) throw new RangeError("Invalid paise balance");
+    if (amount > 0) credit = checkedPaise(credit + BigInt(amount));
+    if (amount < 0) debt = checkedPaise(debt - BigInt(amount));
+  }
+  if (credit !== debt) throw new Error("Member balances must sum to zero");
+
+  const active = entries.filter(([, amount]) => amount !== 0);
+  const ids = active.map(([id]) => id);
+  const amounts = active.map(([, amount]) => amount);
+  const n = ids.length;
+
+  function greedy(): Settlement {
+    const remaining = [...amounts];
+    const transfers: Transfer[] = [];
+    while (true) {
+      let payer = -1;
+      let payee = -1;
+      for (let i = 0; i < n; i++) {
+        if (remaining[i] < (remaining[payer] ?? 0)) payer = i;
+        if (remaining[i] > (remaining[payee] ?? 0)) payee = i;
+      }
+      if (payer < 0) break;
+      const amountPaise = Math.min(-remaining[payer], remaining[payee]);
+      remaining[payer] += amountPaise;
+      remaining[payee] -= amountPaise;
+      transfers.push({ from: ids[payer], to: ids[payee], amountPaise });
+    }
+    return { algorithm: "greedy", simplified: true, transfers };
+  }
+
+  if (n > 22 || performance.now() >= deadline) return greedy();
+
+  // Order a subset one member at a time. Each zero-sum prefix boundary
+  // completes one group, so maximizing boundaries gives the optimal partition.
+  const limit = 1 << n;
+  const sums = new BigInt64Array(limit);
+  const integerAmounts = amounts.map(BigInt);
+  const partitions = new Uint8Array(limit);
+  for (let mask = 1; mask < limit; mask++) {
+    if ((mask & 255) === 0 && performance.now() >= deadline) return greedy();
+    const first = mask & -mask;
+    sums[mask] = sums[mask ^ first] + integerAmounts[31 - Math.clz32(first)];
+    let best = 0;
+    for (let bits = mask; bits; bits &= bits - 1) {
+      best = Math.max(best, partitions[mask ^ (bits & -bits)]);
+    }
+    partitions[mask] = best + Number(sums[mask] === 0n);
+  }
+
+  // Every minimum plan is a forest: a cycle permits eliminating an edge.
+  // Removing a leaf fixes its transfer to the smaller outstanding magnitude.
+  // Enumerate opposite-sign pairs and compare whole sorted plans.
+  const timedOut = Symbol("settlement deadline");
+  const memo = new Map<string, Transfer[] | null>();
+  function reconstruct(remaining: number[], slots: number): Transfer[] | null {
+    if (performance.now() >= deadline) throw timedOut;
+    const payers: number[] = [];
+    const payees: number[] = [];
+    remaining.forEach((value, index) => {
+      if (value < 0) payers.push(index);
+      if (value > 0) payees.push(index);
+    });
+    if (!payers.length) return slots === 0 ? [] : null;
+    if (slots < Math.max(payers.length, payees.length) ||
+        slots >= payers.length + payees.length) return null;
+
+    const key = `${slots}:${remaining.join(",")}`;
+    if (memo.has(key)) return memo.get(key)!;
+    let best: Transfer[] | null = null;
+    for (const payer of payers) {
+      for (const payee of payees) {
+        const amountPaise = Math.min(-remaining[payer], remaining[payee]);
+        const next = remaining.slice();
+        next[payer] += amountPaise;
+        next[payee] -= amountPaise;
+        const tail = reconstruct(next, slots - 1);
+        if (!tail) continue;
+        const candidate = [...tail, { from: ids[payer], to: ids[payee], amountPaise }]
+          .sort(compareTransfer);
+        if (!best || comparePlans(candidate, best) < 0) best = candidate;
+      }
+    }
+    memo.set(key, best);
+    return best;
+  }
+
+  try {
+    const transfers = reconstruct(amounts, n - partitions[limit - 1]);
+    if (performance.now() >= deadline) return greedy();
+    if (!transfers) throw new Error("Could not reconstruct an optimal settlement");
+    return { algorithm: "exact", simplified: false, transfers };
+  } catch (error) {
+    if (error !== timedOut) throw error;
+    return greedy();
+  }
 }
