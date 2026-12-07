@@ -331,6 +331,22 @@ td, thead th:not(:first-child) { text-align: right; }
 .upi-field { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem; }
 .upi-field label { flex: 1 1 12rem; max-width: 22rem; min-width: 0; }
 .upi-settings p { font-size: .82rem; }
+.upi-upload { display: grid; gap: .55rem; margin-top: .85rem; }
+.upi-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+.upi-picker { position: relative; }
+.upi-picker input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; clip-path: inset(50%); }
+.upi-picker:focus-within { outline: 2px solid var(--amber); outline-offset: 3px; }
+.upi-picker:has(input:disabled) { opacity: .6; cursor: default; }
+.upi-confirm {
+  display: grid; gap: .35rem; padding: .8rem; overflow-wrap: anywhere;
+  border: 1px solid var(--line); border-radius: .65rem; background: #e8a33d0e;
+}
+.upi-confirm #upi-confirm-question { font-size: 1rem; }
+.upi-confirm .actions { margin-top: .2rem; }
+@media (max-width: 520px) {
+  .upi-field label { flex-basis: 100%; max-width: none; }
+}
+
 .upi-payment, .upi-hint { grid-column: 1 / -1; }
 .upi-payment {
   display: flex;

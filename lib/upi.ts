@@ -15,3 +15,12 @@ export function upiPayLink({ vpa, name, amountPaise, trip }: {
   return "upi://pay?" + Object.entries(fields)
     .map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
 }
+
+export function parseUpiQr(payload: string): { vpa: string; name: string } | null {
+  const match = /^upi:\/\/pay\?([^#]*)$/i.exec(payload.trim());
+  if (!match) return null;
+  const params = new URLSearchParams(match[1]);
+  const vpa = params.get("pa")?.trim();
+  if (!vpa || params.getAll("pa").length !== 1 || !isValidVpa(vpa)) return null;
+  return { vpa, name: params.get("pn")?.trim() ?? "" };
+}
