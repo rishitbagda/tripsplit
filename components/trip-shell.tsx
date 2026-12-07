@@ -8,13 +8,14 @@ import { dayLabel, money, type SettlementPayment, type TripState } from "../lib/
 import { Expenses } from "./expenses";
 import { Members } from "./members";
 import { Route } from "./route";
+import { RecapShare } from "./recap-share";
 import { TripAnalysis } from "./analysis";
 import { TripWriteProvider, useTripWritePending, WriteForm } from "./trip-write";
 
 type Section = "Expenses" | "Route" | "Members" | "Settings" | "Close" | "Analysis";
 
-export function TripShell({ state, memberId, today, payments, memberUpi, readOnly = false }: {
-  state: TripState; memberId?: string; today: string; payments?: SettlementPayment[]; memberUpi?: Record<string, string>; readOnly?: boolean;
+export function TripShell({ state, memberId, today, payments, memberUpi, recapToken, readOnly = false }: {
+  state: TripState; memberId?: string; today: string; payments?: SettlementPayment[]; memberUpi?: Record<string, string>; readOnly?: boolean; recapToken?: string | null;
 }) {
   const { trip, stops, legs, members, expenses } = state;
   const actor = members.find(({ id }) => id === memberId);
@@ -127,6 +128,7 @@ export function TripShell({ state, memberId, today, payments, memberUpi, readOnl
       {current === "Analysis" && trip.close_analysis && <TripAnalysis state={state} analysis={trip.close_analysis} paymentView={payments && actor && !readOnly ? {
         payments, upi: memberUpi && { trip: trip.name, ids: memberUpi }, actorId: actor.id, admin, members, timeZone: trip.time_zone, report: setNotice,
       } : undefined} />}
+      {current === "Analysis" && closed && admin && recapToken !== undefined && <RecapShare token={recapToken} />}
       <footer className="trip-footer">
         {readOnly ? <Link className="button solid" href="/">Create your own trip</Link> :
           <WriteForm operation={{ kind: "switch" }} report={setNotice}>
