@@ -299,3 +299,4 @@ td, thead th:not(:first-child) { text-align: right; }
 .balance-state.owed { color: #8fd19e; }
 .balance-state.owes { color: #f19a8a; }
 @media (min-width: 1000px) { .ledger-insights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; } }
+.balance-summary .avatar { width: 1.7rem; height: 1.7rem; min-width: 1.7rem; display: inline-grid; place-items: center; border-radius: 50%; font-size: .8rem; }
