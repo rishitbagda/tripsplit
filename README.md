@@ -92,3 +92,5 @@ E2E_BASE_URL=http://localhost:3000 scripts/screenshot.sh
 Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an installed Chromium binary. Set `TRIPSPLIT_SCREENSHOTS` to choose the capture directory. The script defaults to `screenshots/` and captures the landing page, shared invite, all live trip sections, closed analysis, and demo at desktop and mobile sizes.
 
 OpenAI Codex assisted with the Stage 3 UI, server actions, browser tests, and documentation.
+
+Live deployment: Vercel (Next.js) on the Supabase backend; see repo About for the URL.
