@@ -25,18 +25,18 @@ export function TripAnalysis({ analysis }: { analysis: Analysis }) {
     </div>
     <div className="glass ledger-table">
       <table>
-        <caption className="eyebrow">Per-person ledger</caption>
+        <caption className="eyebrow">Who owes whom</caption>
         <thead><tr><th scope="col">Traveller</th><th scope="col">Paid</th><th scope="col">Consumed</th><th scope="col">Net</th></tr></thead>
         <tbody>{analysis.per_person.map((person) => <tr key={person.member_id}>
           <th scope="row">{person.name}</th>
           <td className="amount">{money(person.paid_paise)}</td>
           <td className="amount">{money(person.consumed_paise)}</td>
-          <td className={`amount ${person.net_paise < 0 ? "negative" : "positive"}`}>{money(person.net_paise)}</td>
+          <td className={`amount ${person.net_paise < 0 ? "negative" : "positive"}`}>{person.net_paise > 0 ? "+" : ""}{money(person.net_paise)}</td>
         </tr>)}</tbody>
       </table>
     </div>
     <section className="glass settlement">
-      <h3>{analysis.settlement.simplified ? "Simplified settlement suggestion" : "Exact settlement — fewest transfers"}</h3>
+      <h3>Settlement plan</h3>
       {analysis.settlement.transfers.length ? <ul>
         {analysis.settlement.transfers.map((transfer, index) => <li key={index}>
           <span>{names.get(transfer.from)} <span className="accent">→</span> {names.get(transfer.to)}</span>

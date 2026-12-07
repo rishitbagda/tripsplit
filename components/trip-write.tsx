@@ -1,22 +1,59 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { createContext, useContext, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { writeTrip } from "../app/actions";
 
 type Operation = Parameters<typeof writeTrip>[0];
 export type Report = (message: string) => void;
 
-export function useTripWrite(report: Report) {
+const TripWrites = createContext<ReturnType<typeof useWriteControls> | null>(null);
+
+function useWriteControls() {
   const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [writing, setWriting] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
   const busy = useRef(false);
+  const pending = writing || refreshing;
+
+  return {
+    pending,
+    begin() {
+      if (pending || busy.current) return false;
+      busy.current = true;
+      setWriting(true);
+      return true;
+    },
+    finish() {
+      busy.current = false;
+      setWriting(false);
+    },
+    refresh() {
+      startRefresh(() => router.refresh());
+    },
+  };
+}
+
+export function TripWriteProvider({ children }: { children: ReactNode }) {
+  return <TripWrites.Provider value={useWriteControls()}>{children}</TripWrites.Provider>;
+}
+
+function useTripWrites() {
+  const controls = useContext(TripWrites);
+  if (!controls) throw new Error("Trip write controls require a TripWriteProvider.");
+  return controls;
+}
+
+export function useTripWritePending() {
+  return useTripWrites().pending;
+}
+
+export function useTripWrite(report: Report) {
+  const { pending, begin, finish, refresh } = useTripWrites();
+  const [error, setError] = useState("");
 
   async function submit(operation: Operation, form: FormData, onDone?: () => void, onConflict?: () => void) {
-    if (busy.current) return;
-    busy.current = true;
-    setPending(true);
+    if (!begin()) return;
     report("");
     setError("");
     try {
@@ -26,12 +63,12 @@ export function useTripWrite(report: Report) {
           window.location.assign("/");
           return result;
         }
-        router.refresh();
+        refresh();
         onDone?.();
       } else if (result.expired) {
         window.location.assign("/");
       } else if (result.conflict) {
-        router.refresh();
+        refresh();
         onConflict?.();
         report(result.message);
       } else {
@@ -42,8 +79,7 @@ export function useTripWrite(report: Report) {
       setError("Connection interrupted. Try again.");
       return { ok: false, retryable: true } as const;
     } finally {
-      busy.current = false;
-      setPending(false);
+      finish();
     }
   }
 
@@ -62,7 +98,7 @@ export function WriteForm({ operation, report, children, className, confirmText,
   const { pending, error, submit } = useTripWrite(report);
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!confirmText || window.confirm(confirmText)) {
+    if (!pending && (!confirmText || window.confirm(confirmText))) {
       void submit(operation, new FormData(event.currentTarget), onDone, onConflict);
     }
   }
