@@ -262,7 +262,13 @@ test("missing Origin cannot create a trip and malformed sessions expire", async 
     if (route.request().method() !== "POST") return route.continue();
     const headers = await route.request().allHeaders();
     delete headers.origin;
-    return route.continue({ headers });
+    // Replay with the API client so Chromium cannot restore its own Origin header.
+    const response = await page.request.post(route.request().url(), {
+      headers,
+      data: route.request().postDataBuffer() ?? undefined,
+      maxRedirects: 0,
+    });
+    await route.fulfill({ response });
   });
   await create.getByRole("button", { name: "Create trip" }).click();
   await expect(create.getByRole("alert")).toContainText("could not be completed");
