@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import QRCode from "qrcode";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 test("UPI is available to the payer and admins for the unrecorded amount", async ({ page, browser, baseURL }, info) => {
@@ -79,20 +80,75 @@ test("UPI is available to the payer and admins for the unrecorded amount", async
     await receiver.reload();
     await section(receiver, "Members").click();
     const upiInput = receiver.getByLabel("UPI ID (optional)");
+    const upload = receiver.getByLabel("Upload your UPI QR");
+    const saved = receiver.getByRole("status").filter({ hasText: "UPI ID updated." });
+    const prompt = receiver.getByRole("group", { name: `Use ${upiId} as your UPI ID?` });
+    const fallback = receiver.getByRole("alert").filter({
+      hasText: "Couldn't find a UPI ID in this image. You can type it instead.",
+    });
+    const qrImage = {
+      name: "upi-test.png", mimeType: "image/png",
+      buffer: await QRCode.toBuffer(`upi://pay?pa=${encodeURIComponent(upiId)}&pn=Riya+%26+Co&am=0.01&tn=ignored`, { width: 1536 }),
+    };
+
+    async function captureScan(state: "confirm" | "fallback") {
+      const directory = process.env.TRIPSPLIT_STAGE6B_SCREENSHOTS;
+      if (!directory) return;
+      await mkdir(directory, { recursive: true });
+      await receiver.evaluate(() => document.fonts.ready);
+      await receiver.locator(".upi-settings").evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await receiver.screenshot({
+        path: path.join(directory, `${info.project.name}-${state}.png`), scale: "css", animations: "disabled",
+      });
+    }
+
+    await upload.setInputFiles({ name: "not-an-image.txt", mimeType: "text/plain", buffer: Buffer.from("test") });
+    await expect(receiver.getByRole("alert").filter({ hasText: "Choose a PNG, JPEG or WebP image." })).toBeVisible();
+    await upload.setInputFiles({ name: "large.png", mimeType: "image/png", buffer: Buffer.alloc(10_000_001) });
+    await expect(receiver.getByRole("alert").filter({ hasText: "Choose an image that is 10 MB or smaller." })).toBeVisible();
+    const blankImage = await receiver.evaluate(() => document.createElement("canvas").toDataURL("image/png").split(",")[1]);
+    await upload.setInputFiles({ name: "blank.png", mimeType: "image/png", buffer: Buffer.from(blankImage, "base64") });
+    await expect(fallback).toBeVisible();
+    await expect(upiInput).toBeFocused();
+    await upiInput.clear();
+    await captureScan("fallback");
     await upiInput.fill("bad@1bank");
     await receiver.getByRole("button", { name: "Save UPI ID" }).click();
     await expect(receiver.getByRole("alert").filter({ hasText: "Enter a valid UPI ID" })).toBeVisible();
-    await upiInput.fill(`  ${upiId}  `);
+    await upiInput.fill("  riya.typed@demobank  ");
     await receiver.getByRole("button", { name: "Save UPI ID" }).click();
-    await expect(receiver.getByRole("status").filter({ hasText: "UPI ID updated." })).toBeVisible();
+    await expect(saved).toBeVisible();
+    await expect(upiInput).toHaveValue("riya.typed@demobank");
+    await upiInput.clear();
+    await receiver.getByRole("button", { name: "Save UPI ID" }).click();
+    await expect(upiInput).toHaveValue("");
+    await expect(saved).toBeVisible();
+    await expect(upload).toBeEnabled();
+
+    await upload.setInputFiles(qrImage);
+    await expect(prompt).toBeVisible();
+    await expect(prompt.getByText("Riya & Co")).toBeVisible();
+    await expect(upiInput).toHaveValue("");
+    await prompt.getByRole("button", { name: "Cancel" }).click();
+    await expect(prompt).toHaveCount(0);
+    await receiver.reload();
+    await section(receiver, "Members").click();
+    await expect(upiInput).toHaveValue("");
+
+    await upload.setInputFiles(qrImage);
+    await expect(prompt).toBeVisible();
+    await captureScan("confirm");
+    await expect(plan(payer).getByText(hint)).toBeVisible();
+    await expect(link(payer)).toHaveCount(0);
+    await prompt.getByRole("button", { name: "Confirm" }).click();
+    await expect(saved).toBeVisible();
     await expect(upiInput).toHaveValue(upiId);
     await section(receiver, "Analysis").click();
     await expect(link(receiver)).toHaveCount(0);
     await expect(qr(receiver)).toHaveCount(0);
 
-    await payer.reload();
     const href = "upi://pay?pa=riya.sample%40demobank&pn=Riya%20%26%20Co&am=600.00&cu=INR&tn=Jaipur%20%26%20Udaipur%20settlement";
-    await expect(link(payer)).toHaveAttribute("href", href);
+    await expect(link(payer)).toHaveAttribute("href", href, { timeout: 24_000 });
     await expect(plan(payer).getByText("Ask Karan to add a UPI ID")).toBeVisible();
     if (info.project.name === "desktop") {
       await expect(qr(payer)).toBeVisible();
@@ -148,6 +204,7 @@ test("UPI is available to the payer and admins for the unrecorded amount", async
     await expect(plan(payer).getByText(/to add a UPI ID/)).toHaveCount(0);
     await section(payer, "Members").click();
     await expect(payer.getByLabel("UPI ID (optional)")).toHaveCount(0);
+    await expect(payer.getByLabel("Upload your UPI QR")).toHaveCount(0);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
   }
