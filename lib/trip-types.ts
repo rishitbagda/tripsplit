@@ -63,6 +63,7 @@ export type Analysis = {
 };
 
 export type TripState = {
+  budget?: import("./budget").TripBudget | null;
   trip: {
     id: string;
     name: string;
