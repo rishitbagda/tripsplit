@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { stopPhoto } from "../lib/stop-photos";
 import { legModes, type Stop, type TripState } from "../lib/trip-types";
-import { WriteForm, type Report } from "./trip-write";
+import { useTripWritePending, WriteForm, type Report } from "./trip-write";
 
 function scheduleValue(value: string | null | undefined) {
   return value ? new Date(value).toISOString().slice(0, 19) : "";
@@ -19,6 +19,7 @@ export function Route({ state, report, editable, selectStop }: {
   const { stops, legs, trip } = state;
   const [editor, setEditor] = useState<{ stop?: Stop; version: number }>();
   const version = trip.route_version;
+  const pending = useTripWritePending();
 
   function reorder(index: number, offset: number) {
     const ids = stops.map(({ id }) => id);
@@ -29,7 +30,7 @@ export function Route({ state, report, editable, selectStop }: {
   return <div className="stack">
     <div className="section-head">
       <h2>Route</h2>
-      {editable && !editor && <button className="solid" onClick={() => setEditor({ version })}>Add stop</button>}
+      {editable && !editor && <button className="solid" disabled={pending} onClick={() => setEditor({ version })}>Add stop</button>}
     </div>
     {editable && editor && <WriteForm className="glass form-card" operation={{ kind: "save-stop", id: editor.stop?.id, version: editor.version }}
       report={report} onDone={() => setEditor(undefined)} onConflict={() => setEditor(undefined)}>
@@ -56,7 +57,7 @@ export function Route({ state, report, editable, selectStop }: {
           {leg && <div className="leg">
             {editable ? <WriteForm key={`${leg.mode}-${version}`} className="leg-form" operation={{ kind: "leg", from: leg.from_stop_id, to: leg.to_stop_id, version }} report={report}>
               {(pending) => <><label>{stops[index - 1].name} → {stop.name}
-                <select name="mode" aria-label={`Travel mode to ${stop.name}`} defaultValue={leg.mode}>
+                <select name="mode" disabled={pending} aria-label={`Travel mode to ${stop.name}`} defaultValue={leg.mode}>
                   {legModes.map((mode) => <option key={mode}>{mode}</option>)}
                 </select>
               </label><button disabled={pending}>Save mode</button></>}
@@ -69,7 +70,7 @@ export function Route({ state, report, editable, selectStop }: {
             {stop.planned_departure && <p>Departure · {scheduleLabel.format(new Date(stop.planned_departure))} UTC</p>}
             {stop.notes && <p>{stop.notes}</p>}
             {editable && <div className="actions">
-              <button onClick={() => setEditor({ stop, version })}>Edit stop</button>
+              <button disabled={pending} onClick={() => setEditor({ stop, version })}>Edit stop</button>
               {index > 0 && <WriteForm operation={{ kind: "reorder", ids: reorder(index, -1), version }} report={report}>
                 {(pending) => <button disabled={pending} aria-label={`Move ${stop.name} up`}>↑</button>}
               </WriteForm>}

@@ -77,7 +77,7 @@ The expense editor uses date-based suggestions, previews the equal split, and va
 
 `/demo` renders the committed closed-trip snapshot using the live trip and analysis components in read-only mode. `pnpm build` checks the selected JSON recursively for `session_token` keys. To replace the snapshot, capture the closed trip state and its analysis into `{ "state": ..., "close_analysis": ... }`, strip session tokens, and build again.
 
-Settlement policy is pending. The analysis headings follow the persisted backend provenance. A result with `simplified: false` reads “Exact settlement — fewest transfers,” and a result with `simplified: true` reads “Simplified settlement suggestion.”
+Settlement policy is pending. The backend records the settlement provenance in `simplified`. It searches for an exact minimum-transfer plan for up to 22 nonzero balances and uses a greedy fallback beyond that or if the search reaches its time limit. The fallback can use a few more transfers. The UI calls either result “Settlement plan.”
 
 ### Browser verification
 
@@ -94,3 +94,9 @@ Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an installed Chromium binary. Set `T
 OpenAI Codex assisted with the Stage 3 UI, server actions, browser tests, and documentation.
 
 Live deployment: Vercel (Next.js) on the Supabase backend; see repo About for the URL.
+
+### Stage 4 expense refinement
+
+The add and edit expense screen shows deterministic equal shares and validates manually entered exact shares to the paise. The ledger groups expenses by date, flags where travellers joined, and summarizes spending by category. Route write controls wait for the refreshed trip version before accepting another change.
+
+OpenAI Codex assisted with the Stage 4 UI, route synchronization fix, and verification.
