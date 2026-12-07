@@ -15,7 +15,10 @@ test("typed-code join: invalid codes rejected, mid-trip code join works", async 
   await create.getByRole("button", { name: "Create trip" }).click();
   await expect(page).toHaveURL(/\/trip$/);
   const code = (await page.locator("code").innerText()).trim();
-  await page.getByRole("button", { name: "Add expense", exact: true }).click();
+  await expect(async () => {
+    await page.getByRole("button", { name: "Add expense", exact: true }).click();
+    await expect(page.getByLabel("Title", { exact: true })).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 30000 }); // the first click can land before hydration on a cold page
   await page.getByLabel("Title", { exact: true }).fill("Early dinner");
   await page.getByLabel("Amount (₹)", { exact: true }).fill("90.00");
   await page.getByRole("button", { name: "Save expense" }).click();
