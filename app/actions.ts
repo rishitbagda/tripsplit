@@ -1,8 +1,9 @@
 "use server";
 
-import { authenticatedState, createMembership, joinMembership, paymentRpc, tripRpc, TripServiceError, upiRpc } from "../lib/supabase-admin";
+import { authenticatedState, budgetRpc, createMembership, joinMembership, paymentRpc, tripRpc, TripServiceError, upiRpc } from "../lib/supabase-admin";
 import { assertSameOrigin, getSession, setSession } from "../lib/trip-session";
 import { categories, legModes, paise, validDay, type TripState } from "../lib/trip-types";
+import { parseBudgetAmount } from "../lib/budget";
 import { isValidVpa } from "../lib/upi";
 
 type Outcome = { ok: true } | { ok: false; message: string; conflict?: boolean; retryable?: boolean; expired?: boolean };
@@ -122,6 +123,7 @@ type Operation =
   | { kind: "record-payment"; from: string; to: string }
   | { kind: "void-payment"; id: string }
   | { kind: "set-upi" }
+  | { kind: "set-budget"; clear?: boolean }
   | { kind: "delete-expense"; id: string; version: number }
   | { kind: "save-stop"; id?: string; version: number }
   | { kind: "remove-stop"; id: string; version: number }
@@ -180,6 +182,25 @@ export async function writeTrip(operation: Operation, form: FormData): Promise<O
         await paymentRpc("record_settlement_payment", session, {
           p_from_member_id: operation.from, p_to_member_id: operation.to,
           p_amount_minor: amount, p_request_id: required(form, "request_id"),
+        });
+        break;
+      }
+      case "set-budget": {
+        const limit = (key: string) => {
+          const amount = value(form, key);
+          if (!amount || operation.clear) return null;
+          const parsed = parseBudgetAmount(amount);
+          if (!parsed) throw new FormError("Enter positive budget amounts with up to two decimal places.");
+          return parsed;
+        };
+        // Send JSON numbers without routing bigint limits through Number.
+        const rawJSON = (JSON as JSON & { rawJSON: (text: string) => unknown }).rawJSON;
+        const limits = categories.flatMap((category) => {
+          const amount = limit(category);
+          return amount ? [[category, rawJSON(amount)]] : [];
+        });
+        await budgetRpc("set_trip_budget", session, {
+          p_total_minor: limit("total"), p_category_minor: Object.fromEntries(limits),
         });
         break;
       }

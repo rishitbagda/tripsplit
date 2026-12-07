@@ -61,7 +61,7 @@ test("service RPCs have restricted grants and demo seeding requires database opt
     "leave_trip", "mark_left", "update_trip_settings", "set_member_role", "get_trip_state",
     "close_trip", "seed_demo_trip",
     "record_settlement_payment", "void_settlement_payment", "list_settlement_payments",
-    "set_member_upi", "list_member_upi",
+    "set_member_upi", "list_member_upi", "set_trip_budget", "get_trip_budget",
   ];
   const exposed = await value<string[]>(`
     select jsonb_agg(distinct p.proname order by p.proname)
@@ -499,6 +499,59 @@ test("UPI IDs belong to the caller and stay scoped to their INR trip", async () 
     const ids = [primary.trip_id, other.trip_id, nonInr.trip_id].map(literal).join(", ");
     await sql(`begin;
       delete from public.member_upi where trip_id in (${ids});
+      delete from public.activity_log where trip_id in (${ids});
+      delete from public.members where trip_id in (${ids});
+      delete from public.trips where id in (${ids});
+      commit;`, "");
+  }
+});
+
+test("trip budgets are validated, trip-scoped and read-only after close", async () => {
+  const create = (name: string) => value<Session>(
+    `select to_jsonb(t) from public.create_trip('${name}', null, null, null, null, 'USD', 'Admin') t;`);
+  const trip = await create("Budget test");
+  const other = await create("Other budget test");
+  const admin = trip.session_token;
+  const set = (token: string, total: string, limits: string) =>
+    sql(`select public.set_trip_budget('${trip.trip_id}', '${token}', ${total}, ${limits});`);
+  const get = (token: string, id = trip.trip_id) =>
+    value(`select coalesce(public.get_trip_budget('${id}', '${token}'), 'null'::jsonb);`);
+  const frozen = () => sql(`select encode(jsonb_send(close_analysis), 'hex') from public.trips where id = '${trip.trip_id}';`, "");
+  try {
+    const member = await value<{ session_token: string }>(
+      `select to_jsonb(j) from public.join_trip('${trip.join_code}', 'Traveller') j;`);
+    assert.equal(await get(admin), null);
+    await assert.rejects(sql("select * from public.trip_budget"), /permission denied/);
+    await assert.rejects(set(member.session_token, "10000", json({ food: 2500 })), /PT403/);
+    await assert.rejects(get(other.session_token), /PT401/);
+    await assert.rejects(get(member.session_token, other.trip_id), /PT401/);
+    for (const invalid of [
+      json({ fuel: 10 }), json({ food: 0 }), json({ food: -1 }), json({ food: 1.5 }),
+      json({ food: "10" }), json({ food: null }), json([]), "'{\"food\":9223372036854775808}'::jsonb",
+    ]) await assert.rejects(set(admin, "10000", invalid), /PT400/);
+    await assert.rejects(set(admin, "0", json({ food: 2500 })), /PT400/);
+
+    await set(admin, "10000", json({ food: 2500 }));
+    assert.deepEqual(await get(member.session_token), { total_minor: "10000", category_minor: { food: "2500" } });
+    assert.equal(await get(other.session_token, other.trip_id), null);
+    await set(admin, "null", "'{\"stay\":9223372036854775807}'::jsonb");
+    assert.deepEqual(await get(admin), { total_minor: null, category_minor: { stay: "9223372036854775807" } });
+    await set(admin, "null", "'{}'::jsonb");
+    assert.equal(await get(member.session_token), null);
+    await set(admin, "9223372036854775807", "null");
+    const beforeClose = await get(admin);
+    assert.deepEqual(beforeClose, { total_minor: "9223372036854775807", category_minor: {} });
+    await sql(`select public.close_trip('${trip.trip_id}', '${admin}');`);
+    const before = await frozen();
+    assert.ok(before);
+    await assert.rejects(set(admin, "500", "null"), /PT409/);
+    await assert.rejects(set(admin, "null", "null"), /PT409/);
+    assert.deepEqual(await get(member.session_token), beforeClose);
+    assert.equal(await frozen(), before);
+  } finally {
+    const ids = literal(trip.trip_id) + "," + literal(other.trip_id);
+    await sql(`begin;
+      delete from public.trip_budget where trip_id in (${ids});
       delete from public.activity_log where trip_id in (${ids});
       delete from public.members where trip_id in (${ids});
       delete from public.trips where id in (${ids});

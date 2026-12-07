@@ -131,7 +131,7 @@ export function TripShell({ state, memberId, today, payments, memberUpi, readOnl
             <button className="solid" disabled={pending}>Close trip</button></>}
         </WriteForm>
       </div>}
-      {current === "Analysis" && trip.close_analysis && <TripAnalysis analysis={trip.close_analysis} paymentView={payments && actor && !readOnly ? {
+      {current === "Analysis" && trip.close_analysis && <TripAnalysis state={state} analysis={trip.close_analysis} paymentView={payments && actor && !readOnly ? {
         payments, upi: memberUpi && { trip: trip.name, ids: memberUpi }, actorId: actor.id, admin, members, timeZone: trip.time_zone, report: setNotice,
       } : undefined} />}
       <footer className="trip-footer">

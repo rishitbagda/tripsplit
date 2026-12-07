@@ -57,6 +57,7 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - Exact settlement search up to 22 balances.
 - Record and void full or partial [settlement payments](#extra-feature-settlement-payments) after closing a trip.
 - [UPI pay links and desktop QR codes](#extra-feature-upi-pay-links) for closed INR trips.
+- [Trip budget](#extra-feature-trip-budget) with spending progress, daily pace and optional category limits.
 - Idempotent writes, optimistic version conflicts and server-side session checks.
 
 ## Screenshots
@@ -203,3 +204,7 @@ Payment records never change the stored settlement plan or the net balances capt
 On an INR trip, each traveller can optionally save, change or clear their own UPI ID on the Members tab. Their UPI ID is visible only to trip members and stays out of the public demo and stored trip analysis.
 
 On a closed trip, the payer and active admins can see a **Pay via UPI** link and a desktop QR code when the receiver has added a UPI ID and the transfer still has an outstanding amount. The link opens the payer’s UPI app and prefills the remaining amount. TripSplit does not process or confirm payments. After paying, the payer uses **Mark paid** to record the payment in TripSplit.
+
+## Extra feature: trip budget
+
+An active admin can set, edit or clear a total budget and optional category limits in Expenses while the trip is open. Members can view progress against each limit, with a daily pace for the remaining trip dates and a preview of near-budget or over-budget spending while adding an expense. The budget is read-only after close and appears in Analysis as “Budget vs actual.” All amounts use the trip’s base currency. The budget only informs travellers and expenses can still be saved above any limit.
