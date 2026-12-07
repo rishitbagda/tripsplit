@@ -5,7 +5,8 @@
   "engines": { "node": "20.x" },
   "packageManager": "pnpm@10.18.3",
   "scripts": {
-    "test": "tsc -p tsconfig.json && node --test .test-build/test/money.test.js"
+    "test": "tsc -p tsconfig.json && node --test .test-build/test/money.test.js",
+    "test:rpc": "tsc -p tsconfig.json && node --test .test-build/test/rpc.test.js"
   },
   "devDependencies": {
     "@types/node": "20.19.17",
