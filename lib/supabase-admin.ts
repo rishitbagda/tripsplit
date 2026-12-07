@@ -7,7 +7,7 @@ export type Session = { trip_id: string; session_token: string; member_id: strin
 type IssuedToken = { session_token: string };
 
 function adminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (!url || !secret) throw new Error("Trip service is not configured.");
   return createClient(url, secret, {
