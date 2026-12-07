@@ -289,3 +289,13 @@ td, thead th:not(:first-child) { text-align: right; }
 @media (max-width: 350px) {
   .field-pair { grid-template-columns: 1fr; }
 }
+
+/* Ledger insights */
+.ledger-insights { display: grid; gap: 1.2rem; }
+.balance-summary ul { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .55rem; }
+.balance-summary li { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .6rem; }
+.balance-name { font-weight: 600; }
+.balance-state { font-size: .78rem; color: var(--muted); }
+.balance-state.owed { color: #8fd19e; }
+.balance-state.owes { color: #f19a8a; }
+@media (min-width: 1000px) { .ledger-insights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; } }
