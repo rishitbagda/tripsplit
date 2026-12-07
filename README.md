@@ -46,3 +46,49 @@ pnpm test:rpc
 ## AI assistance
 
 OpenAI Codex assisted with implementation, tests, SQL migrations, and documentation for Stages 1 and 2.
+
+## Stage 3 web app
+
+From this directory, use Node 20 and the version of pnpm in `package.json`. Apply the existing migrations to your Supabase project before connecting the app.
+
+```sh
+pnpm install --frozen-lockfile
+cp .env.example .env.local
+# Fill in the Stage 3 variables in .env.local.
+pnpm dev
+```
+
+Open `http://localhost:3000`. Run `pnpm build` followed by `pnpm start` for a production build.
+
+| Variable | Usage |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL used by the server adapter. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public Supabase configuration. The UI uses no browser RPC client. |
+| `SUPABASE_SECRET_KEY` | Server-only Supabase credential with service-role access. |
+| `DEMO_SNAPSHOT_PATH` | Optional server-side path to a snapshot. Defaults to `demo/demo-snapshot.json`. Relative paths resolve from the app directory. Supply the file at build time. |
+
+The App Router renders live state through `get_trip_state`. Browser forms send same-origin POSTs to Next.js Server Actions, which call the public-schema RPCs through `lib/supabase-admin.ts`. A reverse proxy must preserve the browser-visible `Host` and provide the original request protocol. The session cookie is HTTP-only, SameSite=Lax, and Secure in production. It identifies one membership, which the server verifies against the token digest. The returned roster determines what controls appear, and Postgres enforces permissions. Switch trip clears the cookie. Leave trip records the departure through the RPC before clearing it.
+
+Migration 04 grants the two-argument `join_trip` wrapper to the service role. If PostgREST denies the explicit clock and UUID overload or cannot find it, the adapter calls the granted wrapper and Postgres supplies both values.
+
+The expense editor uses date-based suggestions, previews the equal split, and validates exact shares in integer paise without filling them in. The RPC remains authoritative. Writes and version conflicts trigger a fresh state read, as does tab focus. Create retries reuse the request UUID when the submitted fields match. The existing edit RPC uses optimistic versioning and has no request UUID parameter. Open route and expense editors retain the version they started with so concurrent changes surface as conflicts.
+
+### Demo snapshot and settlement
+
+`/demo` renders the committed closed-trip snapshot using the live trip and analysis components in read-only mode. `pnpm build` checks the selected JSON recursively for `session_token` keys. To replace the snapshot, capture the closed trip state and its analysis into `{ "state": ..., "close_analysis": ... }`, strip session tokens, and build again.
+
+Settlement policy is pending. The analysis headings follow the persisted backend provenance. A result with `simplified: false` reads “Exact settlement — fewest transfers,” and a result with `simplified: true` reads “Simplified settlement suggestion.”
+
+### Browser verification
+
+Run the app against a dedicated test project or deployment. The browser suite creates and closes fresh trips. It also opens the read-only demo.
+
+```sh
+pnpm exec playwright install chromium
+E2E_BASE_URL=http://localhost:3000 pnpm e2e
+E2E_BASE_URL=http://localhost:3000 scripts/screenshot.sh
+```
+
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an installed Chromium binary. Set `TRIPSPLIT_SCREENSHOTS` to choose the capture directory. The script defaults to `screenshots/` and captures the landing page, shared invite, all live trip sections, closed analysis, and demo at desktop and mobile sizes.
+
+OpenAI Codex assisted with the Stage 3 UI, server actions, browser tests, and documentation.
