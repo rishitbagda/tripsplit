@@ -8,6 +8,7 @@ import {
   splitEqual,
   splitExact,
   type Expense,
+  type Transfer,
 } from "../lib/money";
 
 const sum = (values: Record<string, number>) =>
@@ -118,6 +119,91 @@ test("unequal split preserves the exact shares and excluded members have zero ba
   assert.throws(() => splitExact(amountPaise, { ...splits, C: 69999 }));
 });
 
-test("settlement has the stage 2 placeholder", () => {
-  assert.throws(() => settleBalances({}), new Error("settlement algorithm lands in stage 2"));
+test("demo settlement is a minimum three-transfer plan with UUID-order tie breaking", () => {
+  // The demo allocates increasing member IDs to Aman, Riya, Karan and Neha.
+  const { algorithm, simplified, transfers } = settleBalances({
+    "01-Aman": 511666, "02-Riya": -128333, "03-Karan": -428333, "04-Neha": 45000,
+  });
+  assert.equal(algorithm, "exact");
+  assert.equal(simplified, false);
+  assert.deepEqual(transfers, [
+    { from: "02-Riya", to: "01-Aman", amountPaise: 83333 },
+    { from: "02-Riya", to: "04-Neha", amountPaise: 45000 },
+    { from: "03-Karan", to: "01-Aman", amountPaise: 428333 },
+  ]);
+  assert.deepEqual(settleBalances({ Aman: 511666, Riya: -128333, Karan: -428333, Neha: 45000 })
+    .transfers[0], { from: "Karan", to: "Aman", amountPaise: 383333 });
+});
+
+test("fully offset circular debt has no transfers", () => {
+  const ledger = computeBalances([
+    { amountPaise: 500, paidBy: "B", splits: { A: 500 } },
+    { amountPaise: 500, paidBy: "C", splits: { B: 500 } },
+    { amountPaise: 500, paidBy: "A", splits: { C: 500 } },
+  ]);
+  assert.deepEqual(settleBalances(ledger), { algorithm: "exact", simplified: false, transfers: [] });
+});
+
+function checkSettlement(balances: Record<string, number>, transfers: Transfer[]) {
+  const outstanding = { ...balances };
+  for (const { from, to, amountPaise } of transfers) {
+    assert.ok(balances[from] < 0 && balances[to] > 0 && amountPaise > 0);
+    outstanding[from] += amountPaise;
+    outstanding[to] -= amountPaise;
+  }
+  assert.ok(Object.values(outstanding).every((amount) => amount === 0));
+}
+
+test("settlement cap reaches the simplified path and invalid balances are rejected", () => {
+  const balances = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [String(i), i < 12 ? -5 : 5]));
+  const result = settleBalances(balances);
+  assert.equal(result.algorithm, "greedy");
+  assert.equal(result.simplified, true);
+  assert.ok(result.transfers.length <= 23);
+  checkSettlement(balances, result.transfers);
+  assert.throws(() => settleBalances({ A: 1 }));
+  assert.throws(() => settleBalances({ A: -1.5, B: 1.5 }));
+  assert.throws(() => settleBalances({ A: -Number.MAX_SAFE_INTEGER, B: -1,
+    C: Number.MAX_SAFE_INTEGER, D: 1 }));
+});
+
+test("exact plans match brute force on random small balances including ties", () => {
+  let seed = 20261207;
+  const random = (max: number) => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return (seed >>> 12) % max;
+  };
+  for (let sample = 0; sample < 100; sample++) {
+    const balances: Record<string, number> = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
+    for (let i = 0; i < 5; i++) {
+      balances["ABC"[random(3)]] -= 1;
+      balances["DEF"[random(3)]] += 1;
+    }
+    const remaining = { ...balances };
+    const edges = [..."ABC"].flatMap((from) => [..."DEF"].map((to) => ({ from, to })));
+    let best: Transfer[] | undefined;
+    // Independent oracle: enumerate every integral allocation on every edge.
+    function enumerate(i: number, plan: Transfer[]) {
+      if (best && plan.length > best.length) return;
+      if (i === edges.length) {
+        if (Object.values(remaining).some((amount) => amount !== 0)) return;
+        if (!best || plan.length < best.length ||
+          (plan.length === best.length && JSON.stringify(plan) < JSON.stringify(best))) best = plan;
+        return;
+      }
+      const { from, to } = edges[i];
+      const limit = Math.min(-remaining[from], remaining[to]);
+      for (let amountPaise = 0; amountPaise <= limit; amountPaise++) {
+        remaining[from] += amountPaise;
+        remaining[to] -= amountPaise;
+        enumerate(i + 1, amountPaise ? [...plan, { from, to, amountPaise }] : plan);
+        remaining[from] -= amountPaise;
+        remaining[to] += amountPaise;
+      }
+    }
+    enumerate(0, []);
+    const actual = settleBalances(balances);
+    assert.equal(actual.algorithm, "exact");
+    assert.deepEqual(actual.transfers, best, JSON.stringify(balances));
+  }
 });

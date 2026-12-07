@@ -7,5 +7,5 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["lib/money.ts", "test/money.test.ts"]
+  "include": ["lib/money.ts", "test/*.test.ts"]
 }
