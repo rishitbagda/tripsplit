@@ -8,6 +8,8 @@ import { udaipur } from "../lib/stop-photos";
 function EntryForm({ create = false, code = "" }: { create?: boolean; code?: string }) {
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [via, setVia] = useState<number[]>([]);
+  const [nextId, setNextId] = useState(0);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,6 +37,13 @@ function EntryForm({ create = false, code = "" }: { create?: boolean; code?: str
       <div className="field-pair">
         <label>Origin<input name="origin" required /></label>
         <label>Destination<input name="destination" required /></label>
+      </div>
+      <div className="via-cities">
+        {via.map((id, index) => <div className="via-row" key={id}>
+          <label>Stop {index + 1}<input name="via" maxLength={80} placeholder="City between origin and destination" /></label>
+          <button type="button" className="ghost" aria-label={`Remove city ${index + 1}`} onClick={() => setVia(via.filter((item) => item !== id))}>Remove</button>
+        </div>)}
+        {via.length < 8 && <button type="button" className="ghost" onClick={() => { setVia([...via, nextId]); setNextId(nextId + 1); }}>+ Add a city on the way</button>}
       </div>
       <div className="field-pair">
         <label>Start date<input type="date" name="start_date" required /></label>

@@ -406,3 +406,28 @@ td, thead th:not(:first-child) { text-align: right; }
   .budget-categories { grid-template-columns: 1fr; }
   .budget-heading { gap: .75rem; }
 }
+
+.via-cities { display: grid; gap: .55rem; }
+.via-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem; align-items: end; }
+
+/* Phone: clearer separation between sections */
+@media (max-width: 800px) {
+  .trip-panel { gap: 0; }
+  .budget-card { margin-bottom: 1.6rem; }
+  .trip-panel .section-head { padding-bottom: .5rem; }
+  .ledger-entries { margin-top: .5rem; }
+  .ledger-entries > section + section { margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+  .ledger-insights { margin-top: 1.8rem; padding-top: 1.6rem; border-top: 1px solid var(--line); gap: 0; }
+  .ledger-insights > * + * { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .stop-panel, .member-card, .settlement { margin-bottom: .9rem; }
+  .stack > * + h2, .stack > * + h3 { margin-top: 1.4rem; }
+}
+
+/* Section tabs: more prominent */
+.sections button { border: 1px solid var(--line); background: #ffffff0d; color: var(--paper); font-weight: 600; padding: .55rem .9rem; border-radius: .7rem; }
+.sections button:hover { background: #ffffff18; border-color: #ffffff40; }
+.sections button[aria-current] { border-color: var(--amber); background: var(--amber); color: #1a1208; box-shadow: 0 6px 18px #e8a33d40; }
+@media (max-width: 800px) {
+  .sections { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .35rem; padding-bottom: .8rem; }
+  .sections button { padding: .62rem .2rem; font-size: .8rem; text-align: center; min-width: 0; }
+}

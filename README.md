@@ -59,6 +59,7 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - [UPI pay links and desktop QR codes](#extra-feature-upi-pay-links) for closed INR trips.
 - [Scan your UPI QR](#extra-feature-scan-your-upi-qr) to fill in your UPI ID.
 - [Trip budget](#extra-feature-trip-budget) with spending progress, daily pace and optional category limits.
+- Multi-city routes: add cities on the way when creating a trip; they become ordered journey stops and the header shows the full route (no database change).
 - Idempotent writes, optimistic version conflicts and server-side session checks.
 
 ## Screenshots
