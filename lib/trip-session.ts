@@ -38,10 +38,12 @@ export async function assertSameOrigin() {
   const request = await headers();
   const origin = request.get("origin");
   const host = request.get("host");
+  const protocol = request.get("x-forwarded-proto");
   // Next.js also validates Server Action requests. Require an exact browser origin host here.
   if (origin && host) {
     const source = new URL(origin);
-    if (source.origin === origin && /^https?:$/.test(source.protocol) && source.host === host.toLowerCase()) return;
+    if (source.origin === origin && /^https?:$/.test(source.protocol) && source.host === host.toLowerCase() &&
+      (!protocol || source.protocol === `${protocol}:`)) return;
   }
   throw new Error("The request must come from this site.");
 }

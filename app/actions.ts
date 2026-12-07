@@ -87,7 +87,6 @@ function expenseArgs(form: FormData) {
     }
   }
   return {
-    request_id: required(form, "request_id"),
     title: required(form, "title"),
     paid_by: required(form, "paid_by"),
     amount_paise, expense_date, category, split_mode, participant_ids, exact_shares,
@@ -167,7 +166,7 @@ export async function writeTrip(operation: Operation, form: FormData): Promise<O
             ...expense, expense_id: operation.expense.id, expected_version: operation.expense.version,
           });
         } else {
-          await call("create_expense", session, expense);
+          await call("create_expense", session, { ...expense, request_id: required(form, "request_id") });
         }
         break;
       }
