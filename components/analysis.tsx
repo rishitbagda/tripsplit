@@ -1,6 +1,8 @@
+import { budgetSpend } from "../lib/budget";
+import { BudgetReadout } from "./budget";
 import { useRef, useState, type FormEvent } from "react";
 import { settlementProgress, type Transfer } from "../lib/money";
-import { dayLabel, decimal, money, paise, type Analysis, type Member, type SettlementPayment } from "../lib/trip-types";
+import { dayLabel, decimal, money, paise, type Analysis, type Member, type SettlementPayment, type TripState } from "../lib/trip-types";
 import { upiPayLink } from "../lib/upi";
 import { useTripWrite, WriteForm, type Report } from "./trip-write";
 import { UpiPayment } from "./upi-payment";
@@ -85,7 +87,7 @@ function SpendChart({ title, entries }: { title: string; entries: [string, numbe
   </figure>;
 }
 
-export function TripAnalysis({ analysis, paymentView }: { analysis: Analysis; paymentView?: PaymentView }) {
+export function TripAnalysis({ analysis, paymentView, state }: { analysis: Analysis; paymentView?: PaymentView; state: TripState }) {
   const names = new Map(paymentView?.members.map(({ id, name }) => [id, name]) ??
     analysis.per_person.map(({ member_id, name }) => [member_id, name]));
   const transfers = analysis.settlement.transfers;
@@ -102,6 +104,10 @@ export function TripAnalysis({ analysis, paymentView }: { analysis: Analysis; pa
       <h2>Trip analysis</h2>
       <div><span className="eyebrow">Total spent</span> <strong className="amount">{money(analysis.total_paise)}</strong></div>
     </div>
+    {state.budget && <section className="glass budget-card budget-analysis" aria-labelledby="budget-analysis-title">
+      <h3 id="budget-analysis-title">Budget vs actual</h3>
+      <BudgetReadout budget={state.budget} spend={budgetSpend(state.expenses)} currency={state.trip.base_currency} />
+    </section>}
     <div className="charts">
       <SpendChart title="By category" entries={Object.entries(analysis.by_category).sort((a, b) => b[1] - a[1])} />
       <SpendChart title="By day" entries={Object.entries(analysis.by_day).sort(([a], [b]) => a.localeCompare(b)).map(([date, amount]) => [dayLabel(date), amount])} />

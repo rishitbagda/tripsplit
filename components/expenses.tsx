@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { suggestParticipants } from "../app/actions";
+import { budgetMoney, budgetSpend, projectedBudgetWarning } from "../lib/budget";
+import { BudgetCard } from "./budget";
 import { splitEqual } from "../lib/money";
 import { categories, dayLabel, decimal, money, paise, validDay, type Expense, type TripState } from "../lib/trip-types";
 import { useTripWrite, useTripWritePending, WriteForm, type Report } from "./trip-write";
@@ -17,6 +19,7 @@ function ExpenseForm({ state, expense, memberId, today, photo, admin, report, di
     trip.end_date && today > trip.end_date ? trip.end_date : today;
   const [date, setDate] = useState(expense?.expense_date ?? defaultDate);
   const [amount, setAmount] = useState(expense ? decimal(expense.amount_minor) : "");
+  const [category, setCategory] = useState(expense?.category ?? "food");
   const [mode, setMode] = useState(expense ? expense.split_mode ?? "exact" : "equal");
   const [selected, setSelected] = useState<string[]>([]);
   const [suggestion, setSuggestion] = useState<{ date: string; ids: string[] }>();
@@ -64,6 +67,11 @@ function ExpenseForm({ state, expense, memberId, today, photo, admin, report, di
   }
 
   const minor = paise(amount);
+  const budget = !expense && state.budget;
+  const warning = budget && projectedBudgetWarning(budget, state.expenses, category, minor);
+  const warningText = warning && warning.state === "over"
+    ? `This will take you ${budgetMoney(warning.over, trip.base_currency)} over ${"category" in warning ? `the ${warning.category} budget` : "budget"}`
+    : "Nearing the budget";
   const ready = suggestion?.date === date && inRange && !suggestionError;
   const ids = ready ? selected : [];
   const exact = ids.map((id) => paise(shares[id] ?? ""));
@@ -90,6 +98,9 @@ function ExpenseForm({ state, expense, memberId, today, photo, admin, report, di
       <p className="eyebrow">{expense ? "Edit expense" : "New expense"} · {trip.name}</p>
       <h2 id="expense-editor-heading" tabIndex={-1} ref={heading}>Log the <em>damage.</em></h2>
       <p>Record what you spent, who paid, and who shared it.</p>
+      {budget && <div className="budget-preview" role="status">
+        {warning && <span className="budget-badge" data-state={warning.state}>{warningText}</span>}
+      </div>}
       {hasLateJoiner && <p className="muted">Members who joined later are suggested for entries dated from their join date.</p>}
     </header>
     <form className="glass form-card expense-form" onSubmit={save}>
@@ -102,9 +113,9 @@ function ExpenseForm({ state, expense, memberId, today, photo, admin, report, di
         </label>
         {amount && minor <= 0 && <p className="error">Enter a positive amount with up to two decimal places.</p>}
         <fieldset><legend>Category</legend><div className="chips">
-          {categories.map((category) => <label className="choice" key={category}>
-            <input type="radio" name="category" value={category} defaultChecked={category === (expense?.category ?? "food")} />
-            <span>{category}</span>
+          {categories.map((item) => <label className="choice" key={item}>
+            <input type="radio" name="category" value={item} checked={item === category} onChange={() => setCategory(item)} />
+            <span>{item}</span>
           </label>)}
         </div></fieldset>
         <label>Expense date<input name="expense_date" type="date" value={date} min={trip.start_date ?? undefined} max={trip.end_date ?? undefined} onChange={(event) => changeDate(event.target.value)} required /></label>
@@ -171,13 +182,10 @@ export function Expenses({ state, memberId, today, photo, admin, editable, repor
   const [form, setForm] = useState<{ expense?: Expense }>();
   const pending = useTripWritePending();
   const names = new Map(members.map((member) => [member.id, member.name]));
-  const totals = new Map<Expense["category"], bigint>();
+  const spend = budgetSpend(expenses);
+  const { total, byCategory: totals } = spend;
   const groups = new Map<string, Expense[]>();
-  let total = 0n;
   for (const expense of expenses) {
-    const amount = BigInt(expense.amount_minor);
-    total += amount;
-    totals.set(expense.category, (totals.get(expense.category) ?? 0n) + amount);
     const group = groups.get(expense.expense_date) ?? [];
     group.push(expense);
     groups.set(expense.expense_date, group);
@@ -216,6 +224,7 @@ export function Expenses({ state, memberId, today, photo, admin, editable, repor
   }
 
   return <div className="stack expense-ledger">
+    <BudgetCard budget={state.budget} trip={state.trip} spend={spend} today={today} canEdit={admin && editable} report={report} />
     <div className="section-head">
       <div>
         <h2>Expense ledger</h2>
