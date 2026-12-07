@@ -1,0 +1,733 @@
+{
+ "state": {
+  "legs": [
+   {
+    "id": "f3155cff-070c-4113-8080-de58d1da26c3",
+    "mode": "train",
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "to_stop_id": "c8e4387d-8379-4d8e-ac9d-5e8b87bf3c96",
+    "from_stop_id": "3d8a82a8-9f93-481d-8edd-033bc8f7af7c"
+   },
+   {
+    "id": "efde3442-456b-49f8-b6b2-1bf96af82e75",
+    "mode": "car",
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "to_stop_id": "a89d343b-3188-485f-a4c3-61cea23cc24b",
+    "from_stop_id": "c8e4387d-8379-4d8e-ac9d-5e8b87bf3c96"
+   },
+   {
+    "id": "55240bb4-b1b6-4f66-9015-c16a656e6726",
+    "mode": "car",
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "to_stop_id": "6c105911-cc0f-4271-96ff-d4c748ab25c5",
+    "from_stop_id": "a89d343b-3188-485f-a4c3-61cea23cc24b"
+   },
+   {
+    "id": "98d58575-478b-4493-8683-0e522bea0f7c",
+    "mode": "bus",
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "to_stop_id": "dd7f431b-6296-4122-b870-ded99d9904ff",
+    "from_stop_id": "6c105911-cc0f-4271-96ff-d4c748ab25c5"
+   }
+  ],
+  "trip": {
+   "id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+   "name": "Rajasthan Trip",
+   "origin": "Delhi",
+   "status": "closed",
+   "end_date": "2026-12-17",
+   "closed_at": "2026-12-07T10:12:59.967551+00:00",
+   "join_code": "A16FA30DC8E1",
+   "time_zone": "Asia/Kolkata",
+   "created_at": "2026-12-12T03:30:00+00:00",
+   "start_date": "2026-12-12",
+   "destination": "Udaipur",
+   "base_currency": "INR",
+   "route_version": 10,
+   "close_analysis": {
+    "by_day": {
+     "2026-12-12": 900000,
+     "2026-12-13": 240000,
+     "2026-12-14": 40000,
+     "2026-12-15": 300000,
+     "2026-12-16": 320000
+    },
+    "per_person": [
+     {
+      "name": "Aman",
+      "member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+      "net_paise": 511666,
+      "paid_paise": 1060000,
+      "consumed_paise": 548334
+     },
+     {
+      "name": "Riya",
+      "member_id": "45fef755-006e-445d-93d9-ec1ae25de81c",
+      "net_paise": -128333,
+      "paid_paise": 420000,
+      "consumed_paise": 548333
+     },
+     {
+      "name": "Karan",
+      "member_id": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+      "net_paise": -428333,
+      "paid_paise": 120000,
+      "consumed_paise": 548333
+     },
+     {
+      "name": "Neha",
+      "member_id": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd",
+      "net_paise": 45000,
+      "paid_paise": 200000,
+      "consumed_paise": 155000
+     }
+    ],
+    "settlement": {
+     "algorithm": "exact",
+     "transfers": [
+      {
+       "to": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+       "from": "45fef755-006e-445d-93d9-ec1ae25de81c",
+       "amountPaise": 83333
+      },
+      {
+       "to": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd",
+       "from": "45fef755-006e-445d-93d9-ec1ae25de81c",
+       "amountPaise": 45000
+      },
+      {
+       "to": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+       "from": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+       "amountPaise": 428333
+      }
+     ],
+     "simplified": false
+    },
+    "by_category": {
+     "food": 460000,
+     "stay": 900000,
+     "transport": 120000,
+     "activities": 320000
+    },
+    "total_paise": 1800000,
+    "net_balances": {
+     "185e16f2-0d31-43cb-aa81-14b8d542412f": 511666,
+     "45fef755-006e-445d-93d9-ec1ae25de81c": -128333,
+     "81ef3871-a751-48b0-8e69-26c2e150c43a": -428333,
+     "fa737aa2-1838-41ef-b38c-86dd69f3d6dd": 45000
+    }
+   }
+  },
+  "stops": [
+   {
+    "id": "3d8a82a8-9f93-481d-8edd-033bc8f7af7c",
+    "name": "Delhi",
+    "notes": null,
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "position": 0,
+    "stay_duration": null,
+    "planned_arrival": null,
+    "planned_departure": null
+   },
+   {
+    "id": "c8e4387d-8379-4d8e-ac9d-5e8b87bf3c96",
+    "name": "Jaipur",
+    "notes": null,
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "position": 1,
+    "stay_duration": null,
+    "planned_arrival": null,
+    "planned_departure": null
+   },
+   {
+    "id": "a89d343b-3188-485f-a4c3-61cea23cc24b",
+    "name": "Ajmer",
+    "notes": null,
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "position": 2,
+    "stay_duration": null,
+    "planned_arrival": null,
+    "planned_departure": null
+   },
+   {
+    "id": "6c105911-cc0f-4271-96ff-d4c748ab25c5",
+    "name": "Pushkar",
+    "notes": null,
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "position": 3,
+    "stay_duration": null,
+    "planned_arrival": null,
+    "planned_departure": null
+   },
+   {
+    "id": "dd7f431b-6296-4122-b870-ded99d9904ff",
+    "name": "Udaipur",
+    "notes": null,
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "position": 4,
+    "stay_duration": null,
+    "planned_arrival": null,
+    "planned_departure": null
+   }
+  ],
+  "members": [
+   {
+    "id": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+    "name": "Aman",
+    "role": "admin",
+    "left_at": null,
+    "joined_at": "2026-12-12T03:30:00+00:00",
+    "left_date": null,
+    "joined_date": "2026-12-12"
+   },
+   {
+    "id": "45fef755-006e-445d-93d9-ec1ae25de81c",
+    "name": "Riya",
+    "role": "member",
+    "left_at": null,
+    "joined_at": "2026-12-12T03:30:00+00:00",
+    "left_date": null,
+    "joined_date": "2026-12-12"
+   },
+   {
+    "id": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+    "name": "Karan",
+    "role": "member",
+    "left_at": null,
+    "joined_at": "2026-12-12T03:30:00+00:00",
+    "left_date": null,
+    "joined_date": "2026-12-12"
+   },
+   {
+    "id": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd",
+    "name": "Neha",
+    "role": "member",
+    "left_at": null,
+    "joined_at": "2026-12-15T03:30:00+00:00",
+    "left_date": null,
+    "joined_date": "2026-12-15"
+   }
+  ],
+  "expenses": [
+   {
+    "id": "f97a1b2b-b690-40d8-bbcd-03237c24036d",
+    "notes": null,
+    "title": "Hotel",
+    "splits": [
+     {
+      "id": "26426202-7be4-4457-b8a2-be6d5027b7c2",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+      "expense_id": "f97a1b2b-b690-40d8-bbcd-03237c24036d",
+      "share_minor": 300000,
+      "included_by_override": false
+     },
+     {
+      "id": "dbd82b8d-ee5f-4b49-9eae-b5b0429ee720",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "45fef755-006e-445d-93d9-ec1ae25de81c",
+      "expense_id": "f97a1b2b-b690-40d8-bbcd-03237c24036d",
+      "share_minor": 300000,
+      "included_by_override": false
+     },
+     {
+      "id": "b4653745-c70a-405d-8ed8-9680f2a47569",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+      "expense_id": "f97a1b2b-b690-40d8-bbcd-03237c24036d",
+      "share_minor": 300000,
+      "included_by_override": false
+     }
+    ],
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "version": 1,
+    "category": "stay",
+    "is_fixed": true,
+    "created_at": "2026-12-07T10:12:57.516366+00:00",
+    "created_by": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+    "deleted_at": null,
+    "request_id": "81b7807d-6618-443a-9af5-bb90cf114acb",
+    "split_mode": "equal",
+    "amount_minor": 900000,
+    "expense_date": "2026-12-12",
+    "paid_by_member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f"
+   },
+   {
+    "id": "5d7d7698-03ce-48cb-b083-222d46436083",
+    "notes": null,
+    "title": "Dinner",
+    "splits": [
+     {
+      "id": "2d00d139-84b2-4d98-93b1-248357efe2fb",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+      "expense_id": "5d7d7698-03ce-48cb-b083-222d46436083",
+      "share_minor": 80000,
+      "included_by_override": false
+     },
+     {
+      "id": "4b35546e-3807-442d-b922-7ac015eba04a",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "45fef755-006e-445d-93d9-ec1ae25de81c",
+      "expense_id": "5d7d7698-03ce-48cb-b083-222d46436083",
+      "share_minor": 80000,
+      "included_by_override": false
+     },
+     {
+      "id": "fdb0082d-acbd-4112-9bab-59b1fa81f4a4",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+      "expense_id": "5d7d7698-03ce-48cb-b083-222d46436083",
+      "share_minor": 80000,
+      "included_by_override": false
+     }
+    ],
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "version": 1,
+    "category": "food",
+    "is_fixed": false,
+    "created_at": "2026-12-07T10:12:57.516366+00:00",
+    "created_by": "45fef755-006e-445d-93d9-ec1ae25de81c",
+    "deleted_at": null,
+    "request_id": "36de088e-dbca-4ea3-b00b-04b9c4854fbb",
+    "split_mode": "equal",
+    "amount_minor": 240000,
+    "expense_date": "2026-12-13",
+    "paid_by_member_id": "45fef755-006e-445d-93d9-ec1ae25de81c"
+   },
+   {
+    "id": "6666249f-0030-4588-8cb2-13d3d7d399b0",
+    "notes": null,
+    "title": "Chai",
+    "splits": [
+     {
+      "id": "5e6dff82-4dc5-427b-9e0c-4d28ea60c215",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+      "expense_id": "6666249f-0030-4588-8cb2-13d3d7d399b0",
+      "share_minor": 13334,
+      "included_by_override": false
+     },
+     {
+      "id": "1350ed7a-bb40-4803-b175-d1dd7a549913",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "45fef755-006e-445d-93d9-ec1ae25de81c",
+      "expense_id": "6666249f-0030-4588-8cb2-13d3d7d399b0",
+      "share_minor": 13333,
+      "included_by_override": false
+     },
+     {
+      "id": "7f9ebf93-6c04-42f2-9adf-62ee462f2535",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+      "expense_id": "6666249f-0030-4588-8cb2-13d3d7d399b0",
+      "share_minor": 13333,
+      "included_by_override": false
+     }
+    ],
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "version": 1,
+    "category": "food",
+    "is_fixed": false,
+    "created_at": "2026-12-07T10:12:57.516366+00:00",
+    "created_by": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+    "deleted_at": null,
+    "request_id": "9c24b3b8-b4cb-4314-90fd-2a39fea82c15",
+    "split_mode": "equal",
+    "amount_minor": 40000,
+    "expense_date": "2026-12-14",
+    "paid_by_member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f"
+   },
+   {
+    "id": "45396bb6-953d-4668-895d-62ebd00525aa",
+    "notes": null,
+    "title": "Cafe",
+    "splits": [
+     {
+      "id": "d5608f60-c256-4d3f-b7d7-77cb27d00653",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+      "expense_id": "45396bb6-953d-4668-895d-62ebd00525aa",
+      "share_minor": 45000,
+      "included_by_override": false
+     },
+     {
+      "id": "4e7428c4-4061-483d-8ea7-eefa09f75902",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "45fef755-006e-445d-93d9-ec1ae25de81c",
+      "expense_id": "45396bb6-953d-4668-895d-62ebd00525aa",
+      "share_minor": 45000,
+      "included_by_override": false
+     },
+     {
+      "id": "0bc2a0fa-5040-47e9-83b6-b584257b9f91",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+      "expense_id": "45396bb6-953d-4668-895d-62ebd00525aa",
+      "share_minor": 45000,
+      "included_by_override": false
+     },
+     {
+      "id": "6a395f02-29df-4926-a288-f7f4fb606f25",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd",
+      "expense_id": "45396bb6-953d-4668-895d-62ebd00525aa",
+      "share_minor": 45000,
+      "included_by_override": false
+     }
+    ],
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "version": 1,
+    "category": "food",
+    "is_fixed": false,
+    "created_at": "2026-12-07T10:12:57.516366+00:00",
+    "created_by": "45fef755-006e-445d-93d9-ec1ae25de81c",
+    "deleted_at": null,
+    "request_id": "660b6fd1-acfc-4f2c-949d-1ac7ba96671b",
+    "split_mode": "equal",
+    "amount_minor": 180000,
+    "expense_date": "2026-12-15",
+    "paid_by_member_id": "45fef755-006e-445d-93d9-ec1ae25de81c"
+   },
+   {
+    "id": "6a340e12-42a8-4333-aa42-5aa2d81faa80",
+    "notes": null,
+    "title": "Scooter",
+    "splits": [
+     {
+      "id": "8f58c4a2-c392-44a7-9ffb-d88a70f2a780",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+      "expense_id": "6a340e12-42a8-4333-aa42-5aa2d81faa80",
+      "share_minor": 30000,
+      "included_by_override": false
+     },
+     {
+      "id": "7ccd17f8-4617-4f0a-a6e2-c02dd8d81c5b",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "45fef755-006e-445d-93d9-ec1ae25de81c",
+      "expense_id": "6a340e12-42a8-4333-aa42-5aa2d81faa80",
+      "share_minor": 30000,
+      "included_by_override": false
+     },
+     {
+      "id": "610f42ae-ae2d-406c-9b1b-05e1ea4cbb31",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+      "expense_id": "6a340e12-42a8-4333-aa42-5aa2d81faa80",
+      "share_minor": 30000,
+      "included_by_override": false
+     },
+     {
+      "id": "a7343fee-a5f6-4095-b555-4b138018ccd8",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd",
+      "expense_id": "6a340e12-42a8-4333-aa42-5aa2d81faa80",
+      "share_minor": 30000,
+      "included_by_override": false
+     }
+    ],
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "version": 1,
+    "category": "transport",
+    "is_fixed": false,
+    "created_at": "2026-12-07T10:12:57.516366+00:00",
+    "created_by": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+    "deleted_at": null,
+    "request_id": "00d8eaf9-8838-4bf3-b47d-7b54cd2acd75",
+    "split_mode": "equal",
+    "amount_minor": 120000,
+    "expense_date": "2026-12-15",
+    "paid_by_member_id": "81ef3871-a751-48b0-8e69-26c2e150c43a"
+   },
+   {
+    "id": "0955270b-2f56-401c-972d-c8889cc85846",
+    "notes": null,
+    "title": "Palace",
+    "splits": [
+     {
+      "id": "d711ecd0-d277-43f9-af67-eed3acac6003",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+      "expense_id": "0955270b-2f56-401c-972d-c8889cc85846",
+      "share_minor": 30000,
+      "included_by_override": false
+     },
+     {
+      "id": "05f55859-717c-4752-b22a-66954b2e238d",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "45fef755-006e-445d-93d9-ec1ae25de81c",
+      "expense_id": "0955270b-2f56-401c-972d-c8889cc85846",
+      "share_minor": 30000,
+      "included_by_override": false
+     },
+     {
+      "id": "3dd653d3-037e-48b5-93ac-8caf88c0e5f6",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+      "expense_id": "0955270b-2f56-401c-972d-c8889cc85846",
+      "share_minor": 30000,
+      "included_by_override": false
+     },
+     {
+      "id": "3ea59c45-d090-4aad-ba99-565c8aecdf3d",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd",
+      "expense_id": "0955270b-2f56-401c-972d-c8889cc85846",
+      "share_minor": 30000,
+      "included_by_override": false
+     }
+    ],
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "version": 1,
+    "category": "activities",
+    "is_fixed": false,
+    "created_at": "2026-12-07T10:12:57.516366+00:00",
+    "created_by": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+    "deleted_at": null,
+    "request_id": "34749a14-7325-4576-81df-3bac376d8332",
+    "split_mode": "equal",
+    "amount_minor": 120000,
+    "expense_date": "2026-12-16",
+    "paid_by_member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f"
+   },
+   {
+    "id": "2e403aa9-c5c5-4437-bb73-9eb669e7e196",
+    "notes": null,
+    "title": "Boat",
+    "splits": [
+     {
+      "id": "e816149c-5728-4988-a801-3d5eb88a4975",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+      "expense_id": "2e403aa9-c5c5-4437-bb73-9eb669e7e196",
+      "share_minor": 50000,
+      "included_by_override": false
+     },
+     {
+      "id": "7e6a7808-cf44-4d70-8fe6-3646f9c20c3b",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "45fef755-006e-445d-93d9-ec1ae25de81c",
+      "expense_id": "2e403aa9-c5c5-4437-bb73-9eb669e7e196",
+      "share_minor": 50000,
+      "included_by_override": false
+     },
+     {
+      "id": "2dbefb4c-a5ba-4a80-915b-669beb5a82b2",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+      "expense_id": "2e403aa9-c5c5-4437-bb73-9eb669e7e196",
+      "share_minor": 50000,
+      "included_by_override": false
+     },
+     {
+      "id": "ca6f3b25-70aa-4bd2-b43c-79fa63a4c0ff",
+      "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+      "member_id": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd",
+      "expense_id": "2e403aa9-c5c5-4437-bb73-9eb669e7e196",
+      "share_minor": 50000,
+      "included_by_override": false
+     }
+    ],
+    "trip_id": "ccbecadd-85bb-4003-a087-2804cc3048c1",
+    "version": 1,
+    "category": "activities",
+    "is_fixed": false,
+    "created_at": "2026-12-07T10:12:57.516366+00:00",
+    "created_by": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd",
+    "deleted_at": null,
+    "request_id": "a7d88bbc-f6ed-4f18-8f11-46a4a63d7579",
+    "split_mode": "equal",
+    "amount_minor": 200000,
+    "expense_date": "2026-12-16",
+    "paid_by_member_id": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd"
+   }
+  ],
+  "net_balances": {
+   "185e16f2-0d31-43cb-aa81-14b8d542412f": 511666,
+   "45fef755-006e-445d-93d9-ec1ae25de81c": -128333,
+   "81ef3871-a751-48b0-8e69-26c2e150c43a": -428333,
+   "fa737aa2-1838-41ef-b38c-86dd69f3d6dd": 45000
+  },
+  "recent_activity": [
+   {
+    "type": "close_trip",
+    "actor_name": "Aman",
+    "created_at": "2026-12-07T10:12:59.967708+00:00"
+   },
+   {
+    "type": "create_expense",
+    "actor_name": "Aman",
+    "created_at": "2026-12-16T03:31:00+00:00"
+   },
+   {
+    "type": "create_expense",
+    "actor_name": "Neha",
+    "created_at": "2026-12-16T03:30:00+00:00"
+   },
+   {
+    "type": "create_expense",
+    "actor_name": "Riya",
+    "created_at": "2026-12-15T03:32:00+00:00"
+   },
+   {
+    "type": "create_expense",
+    "actor_name": "Karan",
+    "created_at": "2026-12-15T03:31:00+00:00"
+   },
+   {
+    "type": "join_trip",
+    "actor_name": "Neha",
+    "created_at": "2026-12-15T03:30:00+00:00"
+   },
+   {
+    "type": "create_expense",
+    "actor_name": "Aman",
+    "created_at": "2026-12-14T03:33:00+00:00"
+   },
+   {
+    "type": "set_leg_mode",
+    "actor_name": "Karan",
+    "created_at": "2026-12-14T03:32:00+00:00"
+   },
+   {
+    "type": "reorder_stops",
+    "actor_name": "Karan",
+    "created_at": "2026-12-14T03:31:00+00:00"
+   },
+   {
+    "type": "add_stop",
+    "actor_name": "Karan",
+    "created_at": "2026-12-14T03:30:00+00:00"
+   },
+   {
+    "type": "create_expense",
+    "actor_name": "Riya",
+    "created_at": "2026-12-13T03:30:00+00:00"
+   },
+   {
+    "type": "create_expense",
+    "actor_name": "Aman",
+    "created_at": "2026-12-12T03:39:00+00:00"
+   },
+   {
+    "type": "set_leg_mode",
+    "actor_name": "Aman",
+    "created_at": "2026-12-12T03:38:00+00:00"
+   },
+   {
+    "type": "set_leg_mode",
+    "actor_name": "Aman",
+    "created_at": "2026-12-12T03:37:00+00:00"
+   },
+   {
+    "type": "add_stop",
+    "actor_name": "Aman",
+    "created_at": "2026-12-12T03:36:00+00:00"
+   },
+   {
+    "type": "add_stop",
+    "actor_name": "Aman",
+    "created_at": "2026-12-12T03:35:00+00:00"
+   },
+   {
+    "type": "add_stop",
+    "actor_name": "Aman",
+    "created_at": "2026-12-12T03:34:00+00:00"
+   },
+   {
+    "type": "add_stop",
+    "actor_name": "Aman",
+    "created_at": "2026-12-12T03:33:00+00:00"
+   },
+   {
+    "type": "join_trip",
+    "actor_name": "Karan",
+    "created_at": "2026-12-12T03:32:00+00:00"
+   },
+   {
+    "type": "join_trip",
+    "actor_name": "Riya",
+    "created_at": "2026-12-12T03:31:00+00:00"
+   },
+   {
+    "type": "create_trip",
+    "actor_name": "Aman",
+    "created_at": "2026-12-12T03:30:00+00:00"
+   }
+  ]
+ },
+ "close_analysis": {
+  "by_day": {
+   "2026-12-12": 900000,
+   "2026-12-13": 240000,
+   "2026-12-14": 40000,
+   "2026-12-15": 300000,
+   "2026-12-16": 320000
+  },
+  "per_person": [
+   {
+    "name": "Aman",
+    "member_id": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+    "net_paise": 511666,
+    "paid_paise": 1060000,
+    "consumed_paise": 548334
+   },
+   {
+    "name": "Riya",
+    "member_id": "45fef755-006e-445d-93d9-ec1ae25de81c",
+    "net_paise": -128333,
+    "paid_paise": 420000,
+    "consumed_paise": 548333
+   },
+   {
+    "name": "Karan",
+    "member_id": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+    "net_paise": -428333,
+    "paid_paise": 120000,
+    "consumed_paise": 548333
+   },
+   {
+    "name": "Neha",
+    "member_id": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd",
+    "net_paise": 45000,
+    "paid_paise": 200000,
+    "consumed_paise": 155000
+   }
+  ],
+  "settlement": {
+   "algorithm": "exact",
+   "transfers": [
+    {
+     "to": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+     "from": "45fef755-006e-445d-93d9-ec1ae25de81c",
+     "amountPaise": 83333
+    },
+    {
+     "to": "fa737aa2-1838-41ef-b38c-86dd69f3d6dd",
+     "from": "45fef755-006e-445d-93d9-ec1ae25de81c",
+     "amountPaise": 45000
+    },
+    {
+     "to": "185e16f2-0d31-43cb-aa81-14b8d542412f",
+     "from": "81ef3871-a751-48b0-8e69-26c2e150c43a",
+     "amountPaise": 428333
+    }
+   ],
+   "simplified": false
+  },
+  "by_category": {
+   "food": 460000,
+   "stay": 900000,
+   "transport": 120000,
+   "activities": 320000
+  },
+  "total_paise": 1800000,
+  "net_balances": {
+   "185e16f2-0d31-43cb-aa81-14b8d542412f": 511666,
+   "45fef755-006e-445d-93d9-ec1ae25de81c": -128333,
+   "81ef3871-a751-48b0-8e69-26c2e150c43a": -428333,
+   "fa737aa2-1838-41ef-b38c-86dd69f3d6dd": 45000
+  }
+ }
+}
