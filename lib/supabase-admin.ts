@@ -66,9 +66,18 @@ export async function joinMembership(join_code: string, display_name: string): P
     .eq("join_code", join_code).maybeSingle();
   if (error) throw serviceError(error, status);
   if (!data) throw new TripServiceError("PT404", "Trip not found");
-  const issued = await rpc<IssuedToken & { member_id: string }>("join_trip", {
-    join_code, display_name, event_at: new Date().toISOString(), new_member_id: crypto.randomUUID(),
-  });
+  const args = { join_code, display_name };
+  type Joined = IssuedToken & { member_id: string };
+  let issued: Joined;
+  try {
+    issued = await rpc<Joined>("join_trip", {
+      ...args, event_at: new Date().toISOString(), new_member_id: crypto.randomUUID(),
+    });
+  } catch (error) {
+    // Migration 04 grants the two-argument wrapper to service_role. It supplies the clock and UUID.
+    if (!(error instanceof TripServiceError) || !["42501", "PGRST202"].includes(error.code)) throw error;
+    issued = await rpc<Joined>("join_trip", args);
+  }
   return { trip_id: data.id, session_token: issued.session_token, member_id: issued.member_id };
 }
 

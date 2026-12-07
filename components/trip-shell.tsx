@@ -29,10 +29,14 @@ export function TripShell({ state, memberId, today, readOnly = false }: {
   const current = sections.includes(section) ? section : closed && section === "Close" ? "Analysis" : "Expenses";
   const [selectedStop, setSelectedStop] = useState<string>();
   const [notice, setNotice] = useState("");
+  const datedStops = [...stops].reverse();
   const stop = stops.find(({ id }) => id === selectedStop) ??
-    [...stops].reverse().find(({ planned_arrival }) => planned_arrival && planned_arrival.slice(0, 10) <= today) ?? stops[0];
+    datedStops.find(({ planned_arrival }) => planned_arrival && planned_arrival.slice(0, 10) <= today) ??
+    (readOnly ? datedStops[0] : stops[0]);
   const photo = stopPhoto(stop?.name) ?? stopPhoto(trip.destination) ?? stopPhoto(trip.origin);
   const total = expenses.reduce((sum, expense) => sum + expense.amount_minor, 0);
+  const dayNumber = trip.start_date && today && today >= trip.start_date && (!trip.end_date || today <= trip.end_date)
+    ? (Date.parse(today) - Date.parse(trip.start_date)) / 86_400_000 + 1 : null;
   const spentToday = expenses.filter((expense) => expense.expense_date === today).reduce((sum, expense) => sum + expense.amount_minor, 0);
   const invite = `/join/${encodeURIComponent(trip.join_code)}`;
   const [copyLabel, setCopyLabel] = useState("Copy invite link");
@@ -85,10 +89,10 @@ export function TripShell({ state, memberId, today, readOnly = false }: {
             </button>;
           })}
         </nav>}
-        <p className="destination display">{stop ? <em>{stop.name}</em> : <em>{trip.destination || trip.origin || "Your journey"}</em>}</p>
+        <p className="destination display">{readOnly && dayNumber && <>Day {dayNumber}, </>}<em>{stop?.name || trip.destination || trip.origin || "Your journey"}</em></p>
         <div className="stats">
           <div><span className="eyebrow">Trip total</span><strong className="amount">{money(total)}</strong></div>
-          <div><span className="eyebrow">{readOnly ? "Spent on final day" : "Spent today"}</span><strong className="amount">{money(spentToday)}</strong></div>
+          <div><span className="eyebrow">{readOnly ? "Spent that day" : "Spent today"}</span><strong className="amount">{money(spentToday)}</strong></div>
           {actor && <div><span className="eyebrow">Your net</span><strong className="amount">{money(state.net_balances[actor.id] ?? 0)}</strong></div>}
         </div>
         <div className="travellers">
