@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { categorySharePercent } from "../../../lib/recap";
 import { getRecapByToken } from "../../../lib/supabase-admin";
+import { RecapPrint } from "../../../components/recap-print";
 import { dayLabel, decimal, money } from "../../../lib/trip-types";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function RecapPage({ params }: { params: Promise<{ token: s
     <header className="recap-hero">
       <p className="eyebrow">TripSplit · Trip recap</p>
       <h1>{recap.name}</h1>
+      <RecapPrint name={recap.name} />
       {!!recap.route.length && <p className="recap-route">{recap.route.join(" → ")}</p>}
       <p className="muted">{dates.length ? `${dates.join(" – ")} · ` : ""}{recap.base_currency}</p>
       <dl className="recap-stats">

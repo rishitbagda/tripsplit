@@ -465,3 +465,14 @@ td, thead th:not(:first-child) { text-align: right; }
   .recap-stats > :first-child { grid-column: 1 / -1; }
   .recap-highlights { grid-template-columns: 1fr; }
 }
+
+.recap-print { justify-self: start; margin-top: .4rem; }
+@media print {
+  @page { margin: 0; }
+  .recap-page { width: auto !important; margin: 0 !important; padding: 14mm !important; }
+  html, body, .recap-page { background: #fff !important; color: #1a1612 !important; }
+  .recap-page * { color: #1a1612 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; border-color: #cfc7bb !important; }
+  .recap-page .recap-route, .recap-page .recap-transfers strong { color: #8a5a00 !important; }
+  .recap-print { display: none !important; }
+  .recap-hero, .recap-section { break-inside: avoid; }
+}

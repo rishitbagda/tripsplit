@@ -60,6 +60,7 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - [Scan your UPI QR](#extra-feature-scan-your-upi-qr) to fill in your UPI ID.
 - [Trip budget](#extra-feature-trip-budget) with spending progress, daily pace and optional category limits.
 - [Shareable recap](#extra-feature-shareable-recap) for closed trips.
+- Download the shareable recap as a PDF from the recap page (browser print to PDF, no extra service).
 - Multi-city routes: add cities on the way when creating a trip; they become ordered journey stops and the header shows the full route (no database change).
 - Idempotent writes, optimistic version conflicts and server-side session checks.
 

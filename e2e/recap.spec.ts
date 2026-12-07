@@ -101,6 +101,14 @@ test("closed trip recap works without a session and can be revoked", async ({ pa
       expect(html).not.toContain(forbidden);
     }
     await capture(publicPage, "public-recap");
+    // PDF export uses the browser print dialog. Check the button and the print layout.
+    await expect(publicPage.getByRole("button", { name: "Download PDF" })).toBeVisible();
+    await publicPage.emulateMedia({ media: "print" });
+    await expect(publicPage.getByRole("button", { name: "Download PDF" })).toBeHidden();
+    if (process.env.TRIPSPLIT_PDF_OUT && info.project.name === "desktop") {
+      await publicPage.pdf({ path: process.env.TRIPSPLIT_PDF_OUT, format: "A4", printBackground: true });
+    }
+    await publicPage.emulateMedia({ media: "screen" });
 
     await card.getByRole("button", { name: "Turn off sharing" }).click();
     await expect(card).toContainText("Sharing is off");
