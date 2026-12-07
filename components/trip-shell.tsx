@@ -63,7 +63,7 @@ export function TripShell({ state, memberId, today, payments, memberUpi, readOnl
         <span className="glass status">{closed ? "Trip closed" : `${members.filter((member) => !member.left_at).length} travellers`}</span>
       </div>
       <h1>{trip.name}</h1>
-      <p className="trip-subtitle">{[trip.origin, trip.destination].filter(Boolean).join(" → ")}
+      <p className="trip-subtitle">{(stops.length >= 2 ? [...stops].sort((a, b) => a.position - b.position).map(({ name }) => name) : [trip.origin, trip.destination].filter(Boolean)).join(" → ")}
         {(trip.start_date || trip.end_date) && <span>{[trip.start_date, trip.end_date].flatMap((day) => day ? [dayLabel(day)] : []).join(" – ")}</span>}
       </p>
       {!readOnly && <div className="invite glass">

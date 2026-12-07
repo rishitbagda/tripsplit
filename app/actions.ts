@@ -49,14 +49,30 @@ export async function enterTrip(kind: "create" | "join", form: FormData): Promis
     if (kind === "create") {
       const { start_date, end_date } = dates(form);
       if (!start_date || !end_date) throw new FormError("Start and end dates are required.");
-      await setSession(await createMembership({
+      const origin = required(form, "origin");
+      const destination = required(form, "destination");
+      const via = form.getAll("via").flatMap((item) => typeof item === "string" && item.trim() ? [item.trim()] : []);
+      if (via.length > 8 || via.some((city) => city.length > 80)) throw new FormError("Add up to 8 stops of at most 80 characters.");
+      const session = await createMembership({
         name: required(form, "name"),
-        origin: required(form, "origin"),
-        destination: required(form, "destination"),
+        origin, destination,
         start_date, end_date,
         base_currency: "INR",
         admin_name: required(form, "admin_name"),
-      }));
+      });
+      if (via.length) {
+        // Best effort: a multi-city route seeds the journey stops in order. The trip exists either way
+        // and the Route tab can fix any stop that could not be saved.
+        const names = [origin, ...via, destination];
+        for (let index = 0; index < names.length; index += 1) {
+          try {
+            await tripRpc("add_stop", session, { name: names[index], position: index, expected_route_version: index + 1 });
+          } catch {
+            break;
+          }
+        }
+      }
+      await setSession(session);
     } else if (kind === "join") {
       const code = required(form, "join_code").toUpperCase();
       if (!/^[0-9A-F]{12}$/.test(code)) throw new FormError("Enter a 12-character trip code.");
