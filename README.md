@@ -1,6 +1,95 @@
 # TripSplit
 
-TripSplit is a collaborative group-trip expense splitter for PromptWars x CodersOfIITP (GDG IIT Patna x Hack2Skill). This backend uses Supabase Postgres for transactional RPCs and a TypeScript library for deterministic money calculations. Amounts and shares are integer paise.
+Plan a multi-stop group trip, share it with friends, track who paid for what, and get a fair end-of-trip settlement. Built solo for PromptWars x CodersOfIITP (GDG IIT Patna x Hack2Skill), a one-day build.
+
+**Live app:** https://tripsplit-rishitbagda.vercel.app (open `/demo` for a pre-filled, read-only Rajasthan trip, no sign-up needed)
+
+![Trip ledger on desktop](docs/screenshots/desktop-stage-4-ledger.jpg)
+
+## Features
+
+**Trip and group**
+- Create a trip with name, origin, destination, dates and base currency.
+- Invite by shareable link or a 12-character join code. Anyone can join an ongoing trip; the join date is recorded.
+- Members can be marked as left from a date, or leave themselves, and are not charged for later expenses.
+- Two roles: Admin (members, roles, settings, closing the trip) and Member.
+- Everyone sees the same data. Sync is refresh-based: pages re-read the trip after every change and when the tab regains focus.
+
+**Route**
+- Origin, destination and any number of stops. Add, edit, remove and reorder stops at any time, including in the middle of a planned route.
+- A travel mode for each leg: car, bus, train, flight, bike or walk. Each stop carries arrival and departure times, length of stay and notes.
+
+**Expenses and balances**
+- Title, amount, category (stay, food, transport, activities, shopping, other), date, one payer and the people it is split among.
+- Equal split or exact amounts per person. Exact amounts are typed by the user, and the form shows how much is still to assign.
+- Fixed costs (hotel, cab, tickets) can be entered up front for the people who must pay.
+- Rounding is exact: shares always add up to the expense total, to the paisa.
+- Running balances for every member on the main screen.
+
+**End-of-trip analysis (when an admin closes the trip)**
+- Total trip cost, per-person paid, consumed and net.
+- Category chart and day-wise spending chart.
+- A settlement plan showing who pays whom and how much.
+
+**Experience**
+- Mobile-first, responsive design for phone and desktop, with loading, empty and error states.
+- Read-only demo trip at `/demo`.
+
+## How the logic works
+
+**Late joiners and early leavers.** Each member has a join date and an optional leave date, in the trip's local calendar. By default a member is only included in expenses dated from their join date through their leave date, inclusive. The add-expense form pre-selects exactly those people. An admin can explicitly include someone in an earlier expense; that share is flagged "Included by override". A person who pays and is part of the split is not owed their own share.
+
+**Money is deterministic code.** All amounts are integer paise. No floating point and no LLM touches money. Equal splits give the remainder paise to members in a fixed order, so totals always match. The same rules run in SQL (the source of truth) and in TypeScript, and tests compare the two.
+
+**Settlement.** Closing the trip stores the net balance of every member and a settlement plan. Circular debts (A pays B, B pays C, C pays A) cancel out. For up to 22 members with a non-zero balance, the app searches for the plan with the fewest transfers (exact search, checked against a brute-force oracle in tests). Beyond that size, or if the search hits its time limit, it uses a greedy plan that still settles everyone correctly but can use a few more transfers. The result records which method was used. The screen calls the result "Settlement plan".
+
+**Two people editing at once.** Expenses and the route carry a version number. A stale edit is rejected with a clear message instead of overwriting newer data. Creating an expense is idempotent, so a retried request cannot double-add.
+
+## Tech stack
+
+Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres (transactional RPCs), Tailwind CSS 4, Playwright and the Node test runner, deployed on Vercel. Members are identified by an HTTP-only, SameSite session cookie issued when they create or join a trip; there are no passwords.
+
+## Extra features beyond the brief
+
+- Read-only demo trip with a pre-filled closed trip.
+- Running balances panel and a ledger with category summary, split tags and a late-joiner divider.
+- Join by link and by typed code, with validation and clear errors.
+- Exact settlement search up to 22 balances.
+- Idempotent writes, optimistic version conflicts and server-side session checks.
+
+## Screenshots
+
+| Desktop | Phone |
+| --- | --- |
+| ![Home](docs/screenshots/desktop-01-home.jpg) | ![Home](docs/screenshots/mobile-01-home.jpg) |
+| ![Route](docs/screenshots/desktop-04-trip-route.jpg) | ![Route](docs/screenshots/mobile-04-trip-route.jpg) |
+| ![Add expense](docs/screenshots/desktop-stage-4-expense-exact.jpg) | ![Add expense](docs/screenshots/mobile-stage-4-expense-exact.jpg) |
+| ![Analysis](docs/screenshots/desktop-08-trip-analysis.jpg) | ![Analysis](docs/screenshots/mobile-08-trip-analysis.jpg) |
+
+## Setup
+
+Requires Node 22 and pnpm.
+
+```sh
+pnpm install --frozen-lockfile
+cp .env.example .env.local   # then fill in the values
+pnpm dev                     # http://localhost:3000
+```
+
+1. Create a Supabase project and apply the SQL files in `supabase/migrations` in filename order.
+2. Set the environment variables below. Never commit real keys; `.env.local` is ignored by git.
+3. `pnpm test` runs unit tests. `pnpm test:rpc` runs the database tests and needs `DATABASE_URL` for a dedicated test database. `pnpm e2e` runs the browser tests against `E2E_BASE_URL`.
+
+| Variable | Usage |
+| --- | --- |
+| `SUPABASE_URL` | Supabase project URL, read server-side first. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Fallback project URL. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public Supabase key. The UI has no browser database client. |
+| `SUPABASE_SECRET_KEY` | Server-only key. Keep it out of the browser and out of git. |
+| `DATABASE_URL` | Only for `pnpm test:rpc`. |
+| `DEMO_SNAPSHOT_PATH` | Optional path to the demo snapshot. Defaults to `demo/demo-snapshot.json`. |
+
+The sections below are the technical notes for the database layer, tests and browser verification.
 
 ## RPCs
 
