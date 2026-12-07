@@ -1,0 +1,84 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import type { TripState } from "./trip-types";
+
+export type Session = { trip_id: string; session_token: string; member_id: string };
+type IssuedToken = { session_token: string };
+
+function adminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !secret) throw new Error("Trip service is not configured.");
+  return createClient(url, secret, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
+  });
+}
+
+export class TripServiceError extends Error {
+  constructor(readonly code: string, message: string, readonly retryable = false) {
+    super(message);
+  }
+}
+
+function serviceError(error: { code: string; message: string }, status: number) {
+  const retryable = status === 0 || status >= 500;
+  const message = /^PT40[01349]$/.test(error.code) ? error.message : "The trip service could not complete the request.";
+  return new TripServiceError(error.code, message, retryable);
+}
+
+async function memberForToken(tripId: string, token: string) {
+  const digest = createHash("sha256").update(token).digest("hex");
+  const { data, error, status } = await adminClient().from("members")
+    .select("id").eq("trip_id", tripId).eq("token_digest", digest).maybeSingle();
+  if (error) throw serviceError(error, status);
+  return data?.id as string | undefined;
+}
+
+type TripRpc = "update_trip_settings" | "close_trip" | "leave_trip" | "mark_left" | "set_member_role" |
+  "create_expense" | "edit_expense" | "delete_expense" | "add_stop" | "edit_stop" |
+  "remove_stop" | "reorder_stops" | "set_leg_mode" | "suggest_participants" | "get_trip_state";
+
+async function rpc<T>(name: TripRpc | "create_trip" | "join_trip", args: Record<string, unknown>) {
+  const { data, error, status } = await adminClient().rpc(name, args);
+  if (error) throw serviceError(error, status);
+  return data as T;
+}
+
+export function tripRpc<T = unknown>(name: TripRpc, session: Session, args: Record<string, unknown> = {}) {
+  return rpc<T>(name, { ...args, trip_id: session.trip_id, session_token: session.session_token });
+}
+
+export async function createMembership(fields: {
+  name: string; origin: string; destination: string; start_date: string; end_date: string;
+  base_currency: string; admin_name: string;
+}): Promise<Session> {
+  const issued = await rpc<IssuedToken & { trip_id: string }>("create_trip", fields);
+  const member_id = await memberForToken(issued.trip_id, issued.session_token);
+  if (!member_id) throw new Error("The new trip membership could not be verified.");
+  return { trip_id: issued.trip_id, session_token: issued.session_token, member_id };
+}
+
+export async function joinMembership(join_code: string, display_name: string): Promise<Session> {
+  // The join RPC returns the member and its token. Resolve the immutable invite code to the trip first.
+  const { data, error, status } = await adminClient().from("trips").select("id")
+    .eq("join_code", join_code).maybeSingle();
+  if (error) throw serviceError(error, status);
+  if (!data) throw new TripServiceError("PT404", "Trip not found");
+  const issued = await rpc<IssuedToken & { member_id: string }>("join_trip", {
+    join_code, display_name, event_at: new Date().toISOString(), new_member_id: crypto.randomUUID(),
+  });
+  return { trip_id: data.id, session_token: issued.session_token, member_id: issued.member_id };
+}
+
+export async function authenticatedState(session: Session) {
+  const [state, member] = await Promise.all([
+    tripRpc<TripState>("get_trip_state", session),
+    memberForToken(session.trip_id, session.session_token),
+  ]);
+  if (member !== session.member_id || !state.members.some(({ id }) => id === member)) {
+    throw new TripServiceError("PT401", "Invalid trip session");
+  }
+  return state;
+}
