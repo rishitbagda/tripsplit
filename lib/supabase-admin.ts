@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import type { TripRecap } from "./recap";
 import type { TripState } from "./trip-types";
 
 export type Session = { trip_id: string; session_token: string; member_id: string };
@@ -45,7 +46,9 @@ type PaymentRpc = "record_settlement_payment" | "void_settlement_payment" | "lis
 type BudgetRpc = "get_trip_budget" | "set_trip_budget";
 type UpiRpc = "set_member_upi" | "list_member_upi";
 
-async function rpc<T>(name: TripRpc | PaymentRpc | UpiRpc | BudgetRpc | "create_trip" | "join_trip", args: Record<string, unknown>) {
+type RecapShareRpc = "get_recap_share" | "enable_recap_share" | "disable_recap_share";
+
+async function rpc<T>(name: RecapShareRpc | "get_recap_by_token" | TripRpc | PaymentRpc | UpiRpc | BudgetRpc | "create_trip" | "join_trip", args: Record<string, unknown>) {
   const { data, error, status } = await adminClient().rpc(name, args);
   if (error) throw serviceError(error, status);
   return data as T;
@@ -107,4 +110,12 @@ export async function authenticatedState(session: Session) {
     throw new TripServiceError("PT401", "Invalid trip session");
   }
   return state;
+}
+
+export function recapShareRpc(name: RecapShareRpc, session: Session) {
+  return rpc<string | null>(name, { p_trip_id: session.trip_id, p_session_token: session.session_token });
+}
+
+export function getRecapByToken(token: string) {
+  return rpc<TripRecap | null>("get_recap_by_token", { p_token: token });
 }

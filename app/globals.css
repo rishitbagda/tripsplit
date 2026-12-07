@@ -431,3 +431,37 @@ td, thead th:not(:first-child) { text-align: right; }
   .sections { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .35rem; padding-bottom: .8rem; }
   .sections button { padding: .62rem .2rem; font-size: .8rem; text-align: center; min-width: 0; }
 }
+
+.recap-share { margin-top: 1rem; }
+.recap-share a { overflow-wrap: anywhere; }
+
+.recap-page { width: min(100% - 2rem, 64rem); margin: auto; padding: clamp(1rem, 4vw, 3rem) 0 3rem; }
+.recap-hero, .recap-unavailable {
+  display: grid;
+  gap: .8rem;
+  padding: clamp(1.25rem, 5vw, 3.5rem);
+  border: 1px solid var(--line);
+  border-radius: 1.4rem;
+  background: radial-gradient(ellipse at top right, #462b16, transparent 75%), var(--panel);
+}
+.recap-hero h1, .recap-unavailable h1 { font-size: clamp(2.3rem, 6vw, 4.75rem); }
+.recap-route { color: var(--amber); font-size: clamp(1rem, 2.5vw, 1.35rem); overflow-wrap: anywhere; }
+.recap-stats, .recap-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+.recap-stats { margin-top: .7rem; }
+.recap-stats > div, .recap-highlights > div { padding: .8rem; border: 1px solid var(--line); border-radius: .8rem; background: #100d09b8; overflow-wrap: anywhere; }
+.recap-page dt { color: var(--muted); font-size: .8rem; }
+.recap-page dd { margin-top: .25rem; font-size: clamp(1rem, 2.2vw, 1.45rem); font-weight: 650; }
+.recap-highlights small { display: block; margin-top: .2rem; font-weight: 400; }
+.recap-category { text-transform: capitalize; }
+.recap-section { display: grid; gap: .8rem; margin-top: 1.55rem; }
+.recap-travellers { display: flex; flex-wrap: wrap; gap: .5rem; }
+.recap-travellers li { padding: .35rem .8rem; border: 1px solid var(--line); border-radius: 2rem; overflow-wrap: anywhere; }
+.recap-transfers li { display: flex; justify-content: space-between; gap: .7rem; padding: .75rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.recap-transfers strong { color: var(--amber); }
+.recap-unavailable { margin-top: clamp(1rem, 8vh, 5rem); }
+
+@media (max-width: 540px) {
+  .recap-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recap-stats > :first-child { grid-column: 1 / -1; }
+  .recap-highlights { grid-template-columns: 1fr; }
+}

@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { test } from "node:test";
+import { topRecapHighlight, type TripRecap } from "../lib/recap";
 import { computeBalances, settleBalances, splitEqual, splitExact, type Settlement } from "../lib/money";
 
 const database = process.env.DATABASE_URL;
@@ -62,6 +63,7 @@ test("service RPCs have restricted grants and demo seeding requires database opt
     "close_trip", "seed_demo_trip",
     "record_settlement_payment", "void_settlement_payment", "list_settlement_payments",
     "set_member_upi", "list_member_upi", "set_trip_budget", "get_trip_budget",
+    "get_recap_share", "enable_recap_share", "disable_recap_share", "get_recap_by_token",
   ];
   const exposed = await value<string[]>(`
     select jsonb_agg(distinct p.proname order by p.proname)
@@ -555,6 +557,90 @@ test("trip budgets are validated, trip-scoped and read-only after close", async 
       delete from public.activity_log where trip_id in (${ids});
       delete from public.members where trip_id in (${ids});
       delete from public.trips where id in (${ids});
+      commit;`, "");
+  }
+});
+
+test("recap sharing is admin-only and projects a revocable public snapshot", async () => {
+  const { trip_id: trip, session_token: admin, join_code: code } = await value<Session>(
+    "select to_jsonb(t) from public.create_trip('Recap RPC', 'Delhi', 'Jaipur', null, null, 'INR', 'Aman') t;");
+  const member = await value<{ member_id: string; session_token: string }>(
+    `select to_jsonb(m) from public.join_trip('${code}', 'Riya') m;`);
+  const call = (name: string, token = admin) => `select public.${name}('${trip}', '${token}');`;
+  const enable = (token = admin) => sql(call("enable_recap_share", token));
+  const status = () => sql(call("get_recap_share"));
+  const recap = async (token: string) => {
+    const result = await sql(`select public.get_recap_by_token(${literal(token)});`);
+    return result ? JSON.parse(result) as TripRecap : null;
+  };
+  const frozen = () => sql(`select encode(jsonb_send(close_analysis), 'hex') from public.trips where id = '${trip}';`, "");
+  const upi = "aman.recap@demobank";
+  try {
+    await assert.rejects(enable(), /PT409/);
+    await assert.rejects(sql("select * from public.trip_recap_share;"), /permission denied/);
+    const initial = await value<State>(call("get_trip_state"));
+    const aman = initial.members.find(({ name }) => name === "Aman")!.id;
+    const date = await sql("select (clock_timestamp() at time zone 'UTC')::date;");
+    await sql(`select public.set_member_upi('${trip}', '${admin}', '${upi}');
+      select public.set_trip_budget('${trip}', '${admin}', 76543, '{}');
+      select public.create_expense('${trip}', '${admin}', gen_random_uuid(), 'Private expense title',
+        '${aman}', 5000, '${date}', 'stay', 'equal', ${uuidArray([member.member_id])}, null);`);
+    await sql(call("close_trip"));
+    const before = await frozen();
+    await sql(`select public.record_settlement_payment('${trip}', '${admin}', '${member.member_id}', '${aman}', 1000, gen_random_uuid());`);
+    assert.equal(await status(), "");
+    await assert.rejects(enable(member.session_token), /PT403/);
+    await assert.rejects(sql(call("disable_recap_share", member.session_token)), /PT403/);
+    await assert.rejects(sql(call("get_recap_share", member.session_token)), /PT403/);
+    assert.equal(await recap("0".repeat(64)), null);
+
+    const first = await enable();
+    assert.match(first, /^[a-f0-9]{64}$/);
+    assert.equal(await status(), first);
+    const spender = topRecapHighlight([{ name: "Riya", paise: 0 }, { name: "Aman", paise: 5000 }]);
+    const publicRecap = await recap(first);
+    assert.deepEqual(publicRecap, {
+      name: "Recap RPC", route: ["Delhi", "Jaipur"], start_date: null, end_date: null,
+      base_currency: "INR", total_paise: 5000, expense_count: 1, travellers: ["Aman", "Riya"],
+      biggest_spender: spender, costliest_day: { name: date, paise: 5000 },
+      top_category: { name: "stay", paise: 5000 },
+      settlement_plan: [{ from: "Riya", to: "Aman", paise: 5000 }],
+    });
+    const raw = JSON.stringify(publicRecap);
+    for (const forbidden of [trip, code, admin, member.session_token, aman, member.member_id, upi,
+      "76543", "Private expense title", "upi", "qr", "session_token", "join_code", "member_id", "email", "payment", "budget"]) {
+      assert.ok(!raw.includes(forbidden), `Unexpected recap data: ${forbidden}`);
+    }
+
+    const second = await enable();
+    assert.notEqual(second, first);
+    assert.equal(await recap(first), null);
+    assert.deepEqual(await recap(second), publicRecap);
+    await sql(call("disable_recap_share"));
+    assert.equal(await status(), "");
+    assert.equal(await recap(second), null);
+    const third = await enable();
+    assert.notEqual(third, second);
+    assert.deepEqual(await recap(third), publicRecap);
+    assert.equal(await frozen(), before);
+    assert.equal(await sql(`
+      begin;
+      update public.trips set status = 'open', closed_at = null where id = '${trip}';
+      set local role service_role;
+      select coalesce(public.get_recap_by_token('${third}'), 'null'::jsonb);
+      rollback;`, ""), "null");
+  } finally {
+    await sql(`begin;
+      delete from public.trip_recap_share where trip_id = '${trip}';
+      delete from public.trip_budget where trip_id = '${trip}';
+      delete from public.member_upi where trip_id = '${trip}';
+      delete from public.settlement_payments where trip_id = '${trip}';
+      delete from public.activity_log where trip_id = '${trip}';
+      delete from public.expense_splits where trip_id = '${trip}';
+      delete from public.expenses where trip_id = '${trip}';
+      delete from public.stops where trip_id = '${trip}';
+      delete from public.members where trip_id = '${trip}';
+      delete from public.trips where id = '${trip}';
       commit;`, "");
   }
 });

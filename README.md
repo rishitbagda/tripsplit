@@ -59,6 +59,7 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - [UPI pay links and desktop QR codes](#extra-feature-upi-pay-links) for closed INR trips.
 - [Scan your UPI QR](#extra-feature-scan-your-upi-qr) to fill in your UPI ID.
 - [Trip budget](#extra-feature-trip-budget) with spending progress, daily pace and optional category limits.
+- [Shareable recap](#extra-feature-shareable-recap) for closed trips.
 - Multi-city routes: add cities on the way when creating a trip; they become ordered journey stops and the header shows the full route (no database change).
 - Idempotent writes, optimistic version conflicts and server-side session checks.
 
@@ -216,3 +217,9 @@ TripSplit refreshes when you return to the tab and checks for updates every 20 s
 ## Extra feature: trip budget
 
 An active admin can set, edit or clear a total budget and optional category limits in Expenses while the trip is open. Members can view progress against each limit, with a daily pace for the remaining trip dates and a preview of near-budget or over-budget spending while adding an expense. The budget is read-only after close and appears in Analysis as “Budget vs actual.” All amounts use the trip’s base currency. The budget only informs travellers and expenses can still be saved above any limit.
+
+## Extra feature: shareable recap
+
+After closing a trip, an active admin can enable **Share trip recap** in Analysis and copy the public, read-only link. Sharing is off by default. The recap shows the trip name, route, dates, base currency, total, expense and traveller counts, traveller display names, spending highlights, and the stored settlement plan.
+
+The recap never exposes UPI IDs or QR data, session tokens, invite codes, member IDs, emails, payment history, or budgets. Anyone with the link can open it without signing in. Use **Turn off sharing** to revoke access or **Regenerate link** to replace the URL and invalidate the old one.
