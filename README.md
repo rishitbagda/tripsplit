@@ -57,6 +57,7 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - Exact settlement search up to 22 balances.
 - Record and void full or partial [settlement payments](#extra-feature-settlement-payments) after closing a trip.
 - [UPI pay links and desktop QR codes](#extra-feature-upi-pay-links) for closed INR trips.
+- [Scan your UPI QR](#extra-feature-scan-your-upi-qr) to fill in your UPI ID.
 - [Trip budget](#extra-feature-trip-budget) with spending progress, daily pace and optional category limits.
 - Idempotent writes, optimistic version conflicts and server-side session checks.
 
@@ -204,6 +205,12 @@ Payment records never change the stored settlement plan or the net balances capt
 On an INR trip, each traveller can optionally save, change or clear their own UPI ID on the Members tab. Their UPI ID is visible only to trip members and stays out of the public demo and stored trip analysis.
 
 On a closed trip, the payer and active admins can see a **Pay via UPI** link and a desktop QR code when the receiver has added a UPI ID and the transfer still has an outstanding amount. The link opens the payer’s UPI app and prefills the remaining amount. TripSplit does not process or confirm payments. After paying, the payer uses **Mark paid** to record the payment in TripSplit.
+
+## Extra feature: scan your UPI QR
+
+On the Members tab of an INR trip, choose **Upload your UPI QR** and select a PNG, JPEG or WebP up to 10 MB. TripSplit reads the code in your browser, shows the extracted UPI ID and any display name on the code, and saves the ID only when you confirm. The image never leaves your device. TripSplit stores only the confirmed UPI ID. You can always type and save your ID instead.
+
+TripSplit refreshes when you return to the tab and checks for updates every 20 seconds while the tab is visible and the trip is closed or you’re on Members or Analysis. Refresh pauses during a pending write or while a text or file input or the expense editor has focus or unsaved changes. The demo has no QR upload or automatic refresh.
 
 ## Extra feature: trip budget
 

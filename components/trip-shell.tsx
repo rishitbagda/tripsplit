@@ -9,7 +9,7 @@ import { Expenses } from "./expenses";
 import { Members } from "./members";
 import { Route } from "./route";
 import { TripAnalysis } from "./analysis";
-import { TripWriteProvider, WriteForm } from "./trip-write";
+import { TripWriteProvider, useTripWritePending, WriteForm } from "./trip-write";
 
 type Section = "Expenses" | "Route" | "Members" | "Settings" | "Close" | "Analysis";
 
@@ -17,7 +17,6 @@ export function TripShell({ state, memberId, today, payments, memberUpi, readOnl
   state: TripState; memberId?: string; today: string; payments?: SettlementPayment[]; memberUpi?: Record<string, string>; readOnly?: boolean;
 }) {
   const { trip, stops, legs, members, expenses } = state;
-  const router = useRouter();
   const actor = members.find(({ id }) => id === memberId);
   const closed = trip.status === "closed";
   const admin = !readOnly && actor?.role === "admin" && !actor.left_at;
@@ -41,13 +40,6 @@ export function TripShell({ state, memberId, today, payments, memberUpi, readOnl
   const invite = `/join/${encodeURIComponent(trip.join_code)}`;
   const [copyLabel, setCopyLabel] = useState("Copy invite link");
 
-  useEffect(() => {
-    if (readOnly) return;
-    const refresh = () => router.refresh();
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, [readOnly, router]);
-
   async function copyInvite() {
     try {
       await navigator.clipboard.writeText(new URL(invite, window.location.origin).href);
@@ -63,6 +55,7 @@ export function TripShell({ state, memberId, today, payments, memberUpi, readOnl
   }
 
   return <TripWriteProvider><main className="trip-layout">
+    {!readOnly && <TripRefresh poll={closed || current === "Analysis" || current === "Members"} />}
     {readOnly && <div className="demo-banner">Demo snapshot — <Link href="/">create your own trip to play live</Link></div>}
     <header className="trip-hero" style={photo ? { "--photo": `url("${photo}")` } as CSSProperties : undefined}>
       <div className="hero-top">
@@ -142,4 +135,48 @@ export function TripShell({ state, memberId, today, payments, memberUpi, readOnl
       </footer>
     </div>
   </main></TripWriteProvider>;
+}
+
+const editableField = "input:not([type=hidden], [type=radio], [type=checkbox], [type=submit], [type=button]), textarea, [contenteditable=true]";
+
+function TripRefresh({ poll }: { poll: boolean }) {
+  const router = useRouter();
+  const pending = useTripWritePending();
+
+  useEffect(() => {
+    let timer: number | undefined;
+
+    function refresh() {
+      if (document.visibilityState !== "visible" || pending) return;
+      if (document.activeElement?.closest(`${editableField}, .expense-editor`)) return;
+      if (document.querySelector(".expense-editor[data-dirty]")) return;
+      for (const field of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(editableField)) {
+        if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+          if (field.value !== field.defaultValue) return;
+        }
+      }
+      router.refresh();
+    }
+
+    function startPolling() {
+      window.clearInterval(timer);
+      if (poll && document.visibilityState === "visible") timer = window.setInterval(refresh, 20_000);
+    }
+
+    function onVisibilityChange() {
+      startPolling();
+      refresh();
+    }
+
+    startPolling();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [pending, poll, router]);
+
+  return null;
 }

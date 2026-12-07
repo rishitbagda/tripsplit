@@ -13,6 +13,7 @@ function ExpenseForm({ state, expense, memberId, today, photo, admin, report, di
 }) {
   const { trip, members } = state;
   const heading = useRef<HTMLHeadingElement>(null);
+  const [dirty, setDirty] = useState(false);
   const firstJoin = members.reduce((earliest, member) => member.joined_date < earliest ? member.joined_date : earliest, members[0]?.joined_date ?? "");
   const hasLateJoiner = members.some((member) => member.joined_date > (trip.start_date ?? firstJoin));
   const defaultDate = trip.start_date && today < trip.start_date ? trip.start_date :
@@ -93,7 +94,7 @@ function ExpenseForm({ state, expense, memberId, today, photo, admin, report, di
     if (result && (result.ok || !result.retryable)) retry.current = undefined;
   }
 
-  return <section className="expense-editor" aria-labelledby="expense-editor-heading">
+  return <section className="expense-editor" data-dirty={dirty || undefined} aria-labelledby="expense-editor-heading">
     <header className="expense-editor-intro" style={photo ? { "--photo": `url("${photo}")` } as CSSProperties : undefined}>
       <p className="eyebrow">{expense ? "Edit expense" : "New expense"} · {trip.name}</p>
       <h2 id="expense-editor-heading" tabIndex={-1} ref={heading}>Log the <em>damage.</em></h2>
@@ -103,7 +104,7 @@ function ExpenseForm({ state, expense, memberId, today, photo, admin, report, di
       </div>}
       {hasLateJoiner && <p className="muted">Members who joined later are suggested for entries dated from their join date.</p>}
     </header>
-    <form className="glass form-card expense-form" onSubmit={save}>
+    <form className="glass form-card expense-form" onChange={() => setDirty(true)} onSubmit={save}>
       <div className="expense-fields">
         <label>Title<input name="title" defaultValue={expense?.title} required /></label>
         <label className="expense-amount">Amount
