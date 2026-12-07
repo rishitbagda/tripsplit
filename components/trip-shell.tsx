@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
 import { stopPhoto } from "../lib/stop-photos";
-import { dayLabel, money, type TripState } from "../lib/trip-types";
+import { dayLabel, money, type SettlementPayment, type TripState } from "../lib/trip-types";
 import { Expenses } from "./expenses";
 import { Members } from "./members";
 import { Route } from "./route";
@@ -13,8 +13,8 @@ import { TripWriteProvider, WriteForm } from "./trip-write";
 
 type Section = "Expenses" | "Route" | "Members" | "Settings" | "Close" | "Analysis";
 
-export function TripShell({ state, memberId, today, readOnly = false }: {
-  state: TripState; memberId?: string; today: string; readOnly?: boolean;
+export function TripShell({ state, memberId, today, payments, readOnly = false }: {
+  state: TripState; memberId?: string; today: string; payments?: SettlementPayment[]; readOnly?: boolean;
 }) {
   const { trip, stops, legs, members, expenses } = state;
   const router = useRouter();
@@ -131,7 +131,9 @@ export function TripShell({ state, memberId, today, readOnly = false }: {
             <button className="solid" disabled={pending}>Close trip</button></>}
         </WriteForm>
       </div>}
-      {current === "Analysis" && trip.close_analysis && <TripAnalysis analysis={trip.close_analysis} />}
+      {current === "Analysis" && trip.close_analysis && <TripAnalysis analysis={trip.close_analysis} paymentView={payments && actor && !readOnly ? {
+        payments, actorId: actor.id, admin, members, timeZone: trip.time_zone, report: setNotice,
+      } : undefined} />}
       <footer className="trip-footer">
         {readOnly ? <Link className="button solid" href="/">Create your own trip</Link> :
           <WriteForm operation={{ kind: "switch" }} report={setNotice}>
