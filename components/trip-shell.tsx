@@ -9,7 +9,7 @@ import { Expenses } from "./expenses";
 import { Members } from "./members";
 import { Route } from "./route";
 import { TripAnalysis } from "./analysis";
-import { WriteForm } from "./trip-write";
+import { TripWriteProvider, WriteForm } from "./trip-write";
 
 type Section = "Expenses" | "Route" | "Members" | "Settings" | "Close" | "Analysis";
 
@@ -62,7 +62,7 @@ export function TripShell({ state, memberId, today, readOnly = false }: {
     setNotice("");
   }
 
-  return <main className="trip-layout">
+  return <TripWriteProvider><main className="trip-layout">
     {readOnly && <div className="demo-banner">Demo snapshot — <Link href="/">create your own trip to play live</Link></div>}
     <header className="trip-hero" style={photo ? { "--photo": `url("${photo}")` } as CSSProperties : undefined}>
       <div className="hero-top">
@@ -108,7 +108,7 @@ export function TripShell({ state, memberId, today, readOnly = false }: {
         {sections.map((item) => <button type="button" key={item} aria-current={current === item ? "page" : undefined} onClick={() => selectSection(item)}>{item}</button>)}
       </nav>
       {notice && <p className="notice glass" role="status">{notice}</p>}
-      {current === "Expenses" && <Expenses state={state} memberId={memberId} today={today} admin={admin} editable={editable} report={setNotice} />}
+      {current === "Expenses" && <Expenses state={state} memberId={memberId} today={today} photo={photo} admin={admin} editable={editable} report={setNotice} />}
       {current === "Route" && <Route state={state} editable={editable} report={setNotice} selectStop={setSelectedStop} />}
       {current === "Members" && <Members state={state} memberId={memberId} admin={admin} editable={editable} mayLeave={!readOnly && !!actor && !actor.left_at} report={setNotice} />}
       {current === "Settings" && <div className="stack">
@@ -139,5 +139,5 @@ export function TripShell({ state, memberId, today, readOnly = false }: {
           </WriteForm>}
       </footer>
     </div>
-  </main>;
+  </main></TripWriteProvider>;
 }

@@ -10,7 +10,7 @@ async function capture(page: Page, name: string, info: TestInfo) {
   const folder = path.join(root, info.project.name);
   await mkdir(folder, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(folder, `${name}.jpg`), fullPage: true, scale: "css", type: "jpeg", quality: 90, animations: "disabled" });
+  await page.screenshot({ path: path.join(folder, `${name}.jpg`), fullPage: true, mask: [page.locator(".invite code")], maskColor: "#44321c", scale: "css", type: "jpeg", quality: 90, animations: "disabled" });
 }
 
 function section(page: Page, name: string) {
@@ -101,26 +101,36 @@ test("fresh trip from invite joins to persisted close analysis", async ({ page, 
     await page.getByText("transport", { exact: true }).click();
     await expect(page.getByRole("checkbox", { name: "Riya", exact: true })).toBeChecked();
     await expect(page.getByRole("checkbox", { name: "Karan", exact: true })).toBeChecked();
+    const equalShares = page.getByRole("group", { name: "Participants" });
+    await expect(equalShares.getByText("₹34.00", { exact: true })).toHaveCount(2);
+    await expect(equalShares.getByText("₹34.01", { exact: true })).toHaveCount(1);
+    await capture(page, "stage-4-expense-equal", info);
     await page.getByRole("button", { name: "Save expense" }).click();
     const train = page.getByRole("button", { name: /Train to Jaipur/ });
     await expect(train).toContainText("₹102.01");
     await expect(train).toContainText("Your share");
+    await expect(train).toContainText("EQUAL · 3");
 
     await openExpense(page, "Bazaars", "50.50");
     await page.getByText("shopping", { exact: true }).click();
     await page.getByText("Exact amounts", { exact: true }).click();
+    await expect(page.getByLabel("Share for Aman (₹)")).toHaveValue("");
     await page.getByLabel("Share for Aman (₹)").fill("23.50");
     await page.getByLabel("Share for Riya (₹)").fill("20.00");
     await page.getByLabel("Share for Karan (₹)").fill("6.00");
-    await expect(page.getByText("₹49.50 of ₹50.50 allocated · ₹1.00 remaining")).toBeVisible();
+    await expect(page.getByText("₹1.00 still to assign", { exact: true })).toBeVisible();
+    await expect(page.getByText("₹49.50 of ₹50.50", { exact: true })).toBeVisible();
+    await capture(page, "stage-4-expense-exact", info);
     await expect(page.getByRole("button", { name: "Save expense" })).toBeDisabled();
     await page.getByLabel("Share for Karan (₹)").fill("8.00");
     await expect(page.getByText(/₹1.00 over/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Save expense" })).toBeDisabled();
     await page.getByLabel("Share for Karan (₹)").fill("7.00");
-    await expect(page.getByText("₹50.50 of ₹50.50 allocated", { exact: true })).toBeVisible();
+    await expect(page.getByText("₹50.50 of ₹50.50", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Save expense" }).click();
-    await expect(page.getByRole("button", { name: /Bazaars/ })).toContainText("shopping");
+    const bazaars = page.getByRole("button", { name: /Bazaars/ });
+    await expect(bazaars).toContainText("shopping");
+    await expect(bazaars).toContainText("EXACT · 3");
 
     const late = await guest(invite!, "Neha");
     await refreshOnFocus(page);
@@ -129,6 +139,7 @@ test("fresh trip from invite joins to persisted close analysis", async ({ page, 
     const participants = page.getByRole("group", { name: "Participants" });
     const neha = participants.locator(".participant").filter({ hasText: "Neha" });
     const aman = participants.locator(".participant").filter({ hasText: "Aman" });
+    await expect(page.getByText(/Members who joined later/)).toBeVisible();
     await expect(neha).toContainText("Ineligible · joined");
     await expect(neha.getByRole("checkbox", { name: "Include anyway" })).not.toBeChecked();
     await expect(page.getByRole("button", { name: "Save expense" })).toBeDisabled();
@@ -160,6 +171,11 @@ test("fresh trip from invite joins to persisted close analysis", async ({ page, 
     await expect(leg.getByRole("option")).toHaveText(["car", "bus", "train", "flight", "bike", "walk"]);
     await leg.selectOption("train");
     await page.locator(".leg-form").filter({ has: leg }).getByRole("button", { name: "Save mode" }).click();
+    const editJaipur = page.getByRole("article", { name: "Jaipur", exact: true }).getByRole("button", { name: "Edit stop" });
+    await editJaipur.click();
+    await page.getByRole("button", { name: "Save stop" }).click();
+    await expect(editJaipur).toBeEnabled();
+    await expect(page.getByText(/Updated by someone else/)).toHaveCount(0);
     await expect(leg).toHaveValue("train");
 
     await section(linkMember, "Route").click();
@@ -201,6 +217,9 @@ test("fresh trip from invite joins to persisted close analysis", async ({ page, 
     await capture(page, "05-trip-members", info);
 
     await section(page, "Expenses").click();
+    const joinDivider = page.getByText(/joined on .*Earlier entries count for them only if an admin included them/);
+    await expect(joinDivider).toContainText("Neha");
+    await capture(page, "stage-4-ledger", info);
     await capture(page, "03-trip-expenses", info);
     await section(page, "Settings").click();
     await page.getByLabel("Trip name").fill(`${tripName} 2026`);
@@ -214,10 +233,10 @@ test("fresh trip from invite joins to persisted close analysis", async ({ page, 
     await expect(page.getByRole("heading", { name: "Trip analysis" })).toBeVisible();
     await expect(page.getByRole("figure", { name: "By category" })).toContainText("shopping");
     await expect(page.getByRole("figure", { name: "By day" })).toContainText("₹");
-    const table = page.getByRole("table", { name: "Per-person ledger" });
+    const table = page.getByRole("table", { name: "Who owes whom" });
     await expect(table.getByRole("columnheader")).toHaveText(["Traveller", "Paid", "Consumed", "Net"]);
     await expect(table.getByRole("rowheader", { name: "Aman" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Exact settlement — fewest transfers" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Settlement plan" })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading", { name: "Trip analysis" })).toBeVisible();
     await expect(page.getByText("₹164.51", { exact: true }).first()).toBeVisible();
