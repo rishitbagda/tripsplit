@@ -265,6 +265,7 @@ export function Expenses({ state, memberId, today, photo, admin, editable, repor
           <p className="join-rule" key={joined}>{listNames.format(people)} joined on {dayLabel(joined)}. Earlier entries count for them only if an admin included them.</p>)}
       </section>)}
     </div>}
+    <div className="ledger-insights">
     {!!breakdown.length && <figure className="category-summary">
       <figcaption className="eyebrow">Where the money went</figcaption>
       <div className="category-track" aria-hidden>{breakdown.map(({ category, percent }) =>
@@ -273,5 +274,18 @@ export function Expenses({ state, memberId, today, photo, admin, editable, repor
         <span className={`ledger-category category-${category}`}>{category}</span> <span className="amount">{money(amount)}</span> · {percent.toFixed(1)}%
       </li>)}</ul>
     </figure>}
+    <figure className="balance-summary">
+      <figcaption className="eyebrow">Running balances</figcaption>
+      <ul>{members.map((member) => {
+        const net = state.net_balances[member.id] ?? 0;
+        return <li key={member.id}>
+          <Avatar name={member.name} />
+          <span className="balance-name">{member.name}</span>
+          <span className={`balance-state ${net > 0 ? "owed" : net < 0 ? "owes" : "even"}`}>{net > 0 ? "is owed" : net < 0 ? "owes" : "settled"}</span>
+          <strong className="amount">{money(Math.abs(net))}</strong>
+        </li>;
+      })}</ul>
+    </figure>
+    </div>
   </div>;
 }
