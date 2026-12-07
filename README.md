@@ -56,6 +56,7 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - Join by link and by typed code, with validation and clear errors.
 - Exact settlement search up to 22 balances.
 - Record and void full or partial [settlement payments](#extra-feature-settlement-payments) after closing a trip.
+- [UPI pay links and desktop QR codes](#extra-feature-upi-pay-links) for closed INR trips.
 - Idempotent writes, optimistic version conflicts and server-side session checks.
 
 ## Screenshots
@@ -196,3 +197,9 @@ OpenAI Codex assisted with the Stage 4 UI, route synchronization fix, and verifi
 After closing a trip, travellers can see how much of each planned transfer has been paid and what each person still owes or is owed. Either party can record a full or partial payment, including a departed member who still has their trip session. An active admin can record any planned transfer. The recorder or an active admin can void an entry, and voided entries stay in Payment history.
 
 Payment records never change the stored settlement plan or the net balances captured at close. The read-only demo has no payment controls.
+
+## Extra feature: UPI pay links
+
+On an INR trip, each traveller can optionally save, change or clear their own UPI ID on the Members tab. Their UPI ID is visible only to trip members and stays out of the public demo and stored trip analysis.
+
+On a closed trip, the payer and active admins can see a **Pay via UPI** link and a desktop QR code when the receiver has added a UPI ID and the transfer still has an outstanding amount. The link opens the payer’s UPI app and prefills the remaining amount. TripSplit does not process or confirm payments. After paying, the payer uses **Mark paid** to record the payment in TripSplit.

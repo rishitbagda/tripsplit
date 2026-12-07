@@ -322,3 +322,30 @@ td, thead th:not(:first-child) { text-align: right; }
 .payment-form .error { flex-basis: 100%; }
 .payment-row p, .payment-values .muted { font-size: .82rem; }
 .payment-totals .amount, .payment-values .amount { white-space: normal; }
+
+.upi-settings {
+  margin-top: .85rem;
+  padding-top: .85rem;
+  border-top: 1px solid var(--line);
+}
+.upi-field { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem; }
+.upi-field label { flex: 1 1 12rem; max-width: 22rem; min-width: 0; }
+.upi-settings p { font-size: .82rem; }
+.upi-payment, .upi-hint { grid-column: 1 / -1; }
+.upi-payment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: #e8a33d0e;
+}
+.upi-payment p + p { margin-top: .2rem; }
+.upi-qr { display: none; }
+@media (min-width: 900px) {
+  .upi-qr { display: grid; flex: none; justify-items: center; gap: .35rem; }
+  .upi-qr img { border-radius: .35rem; }
+  .upi-qr figcaption { font-size: .72rem; color: var(--muted); }
+}

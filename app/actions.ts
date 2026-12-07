@@ -1,8 +1,9 @@
 "use server";
 
-import { authenticatedState, createMembership, joinMembership, paymentRpc, tripRpc, TripServiceError } from "../lib/supabase-admin";
+import { authenticatedState, createMembership, joinMembership, paymentRpc, tripRpc, TripServiceError, upiRpc } from "../lib/supabase-admin";
 import { assertSameOrigin, getSession, setSession } from "../lib/trip-session";
 import { categories, legModes, paise, validDay, type TripState } from "../lib/trip-types";
+import { isValidVpa } from "../lib/upi";
 
 type Outcome = { ok: true } | { ok: false; message: string; conflict?: boolean; retryable?: boolean; expired?: boolean };
 
@@ -120,6 +121,7 @@ type Operation =
   | { kind: "save-expense"; expense?: { id: string; version: number } }
   | { kind: "record-payment"; from: string; to: string }
   | { kind: "void-payment"; id: string }
+  | { kind: "set-upi" }
   | { kind: "delete-expense"; id: string; version: number }
   | { kind: "save-stop"; id?: string; version: number }
   | { kind: "remove-stop"; id: string; version: number }
@@ -179,6 +181,12 @@ export async function writeTrip(operation: Operation, form: FormData): Promise<O
           p_from_member_id: operation.from, p_to_member_id: operation.to,
           p_amount_minor: amount, p_request_id: required(form, "request_id"),
         });
+        break;
+      }
+      case "set-upi": {
+        const vpa = value(form, "upi_id");
+        if (vpa && !isValidVpa(vpa)) throw new FormError("Enter a valid UPI ID, such as name@bank.");
+        await upiRpc("set_member_upi", session, { p_upi_id: vpa || null });
         break;
       }
       case "void-payment":
