@@ -12,7 +12,8 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
-    ...(process.env.TRIPSPLIT_SCREENSHOTS || process.env.TRIPSPLIT_STAGE5_SCREENSHOTS ? [{
+    ...(process.env.TRIPSPLIT_SCREENSHOTS || process.env.TRIPSPLIT_STAGE5_SCREENSHOTS ||
+      process.env.TRIPSPLIT_STAGE6_SCREENSHOTS ? [{
       name: "mobile",
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
     }] : []),
