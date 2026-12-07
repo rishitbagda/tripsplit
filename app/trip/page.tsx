@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { TripShell } from "../../components/trip-shell";
-import { authenticatedState, budgetRpc, paymentRpc, TripServiceError, upiRpc } from "../../lib/supabase-admin";
+import { authenticatedState, budgetRpc, paymentRpc, recapShareRpc, TripServiceError, upiRpc } from "../../lib/supabase-admin";
 import { getSession, sessionCookie } from "../../lib/trip-session";
 import { dateInZone, type SettlementPayment } from "../../lib/trip-types";
 
@@ -22,10 +22,13 @@ export default async function TripPage() {
     ]);
     extras.catch(() => undefined);
     const state = await authenticatedState(session);
-    const [allPayments, allUpi, budget] = await extras;
+    const actor = state.members.find(({ id }) => id === session.member_id);
+    const share = state.trip.status === "closed" && actor?.role === "admin" && !actor.left_at
+      ? recapShareRpc("get_recap_share", session).catch(() => undefined) : undefined;
+    const [[allPayments, allUpi, budget], recapToken] = await Promise.all([extras, share]);
     const payments = state.trip.status === "closed" ? allPayments : undefined;
     const memberUpi = state.trip.base_currency === "INR" ? allUpi : undefined;
-    return <TripShell state={{ ...state, budget }} payments={payments} memberUpi={memberUpi} memberId={session.member_id} today={dateInZone(state.trip.time_zone)} />;
+    return <TripShell state={{ ...state, budget }} payments={payments} recapToken={recapToken} memberUpi={memberUpi} memberId={session.member_id} today={dateInZone(state.trip.time_zone)} />;
   } catch (error) {
     if (error instanceof TripServiceError && error.code === "PT401") redirect("/session/reset");
     throw error;

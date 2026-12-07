@@ -13,7 +13,7 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
     ...(process.env.TRIPSPLIT_SCREENSHOTS || process.env.TRIPSPLIT_STAGE5_SCREENSHOTS ||
-      process.env.TRIPSPLIT_STAGE6_SCREENSHOTS || process.env.TRIPSPLIT_STAGE6B_SCREENSHOTS || process.env.TRIPSPLIT_STAGE7_SCREENSHOTS ? [{
+      process.env.TRIPSPLIT_STAGE6_SCREENSHOTS || process.env.TRIPSPLIT_STAGE6B_SCREENSHOTS || process.env.TRIPSPLIT_STAGE7_SCREENSHOTS || process.env.TRIPSPLIT_STAGE8_SCREENSHOTS ? [{
       name: "mobile",
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
     }] : []),
