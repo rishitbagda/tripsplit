@@ -22,7 +22,7 @@ Plan a multi-stop group trip, share it with friends, track who paid for what, an
 **Expenses and balances**
 - Title, amount, category (stay, food, transport, activities, shopping, other), date, one payer and the people it is split among.
 - Equal split or exact amounts per person. Exact amounts are typed by the user, and the form shows how much is still to assign.
-- Fixed costs (hotel, cab, tickets) can be entered up front for the people who must pay.
+- Known costs (hotel, cab, tickets) can be entered with a "Fixed expense" flag and the list of people who must pay.
 - Rounding is exact: shares always add up to the expense total, to the paisa.
 - Running balances for every member on the main screen.
 
