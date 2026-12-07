@@ -12,19 +12,19 @@ export default async function TripPage() {
   if (!session) redirect((await cookies()).has(sessionCookie) ? "/session/reset" : "/");
 
   try {
-    const state = await authenticatedState(session);
-    const [payments, memberUpi, budget] = await Promise.all([
-      state.trip.status === "closed"
-        ? paymentRpc<SettlementPayment[]>("list_settlement_payments", session)
-          .then((rows) => Array.isArray(rows) ? rows : undefined)
-          .catch(() => undefined)
-        : undefined,
-      state.trip.base_currency === "INR"
-        ? upiRpc<Record<string, string>>("list_member_upi", session)
-          .catch(() => undefined)
-        : undefined,
+    // Start every read at once so the page costs one database round trip instead of two.
+    const extras = Promise.all([
+      paymentRpc<SettlementPayment[]>("list_settlement_payments", session)
+        .then((rows) => Array.isArray(rows) ? rows : undefined)
+        .catch(() => undefined),
+      upiRpc<Record<string, string>>("list_member_upi", session).catch(() => undefined),
       budgetRpc<TripBudget | null>("get_trip_budget", session).catch(() => undefined),
     ]);
+    extras.catch(() => undefined);
+    const state = await authenticatedState(session);
+    const [allPayments, allUpi, budget] = await extras;
+    const payments = state.trip.status === "closed" ? allPayments : undefined;
+    const memberUpi = state.trip.base_currency === "INR" ? allUpi : undefined;
     return <TripShell state={{ ...state, budget }} payments={payments} memberUpi={memberUpi} memberId={session.member_id} today={dateInZone(state.trip.time_zone)} />;
   } catch (error) {
     if (error instanceof TripServiceError && error.code === "PT401") redirect("/session/reset");
