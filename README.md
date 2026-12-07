@@ -77,7 +77,7 @@ The expense editor uses date-based suggestions, previews the equal split, and va
 
 `/demo` renders the committed closed-trip snapshot using the live trip and analysis components in read-only mode. `pnpm build` checks the selected JSON recursively for `session_token` keys. To replace the snapshot, capture the closed trip state and its analysis into `{ "state": ..., "close_analysis": ... }`, strip session tokens, and build again.
 
-Settlement policy is pending. The backend records the settlement provenance in `simplified`. It searches for an exact minimum-transfer plan for up to 22 nonzero balances and uses a greedy fallback beyond that or if the search reaches its time limit. The fallback can use a few more transfers. The UI calls either result “Settlement plan.”
+Settlement policy (approved by the author): the backend records the settlement provenance in `simplified`. It searches for an exact minimum-transfer plan for up to 22 nonzero balances and uses a greedy fallback beyond that or if the search reaches its time limit. The fallback can use a few more transfers. The UI calls either result “Settlement plan.”
 
 ### Browser verification
 
