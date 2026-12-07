@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { TripShell } from "../../components/trip-shell";
-import { authenticatedState, TripServiceError } from "../../lib/supabase-admin";
+import { authenticatedState, paymentRpc, TripServiceError } from "../../lib/supabase-admin";
 import { getSession, sessionCookie } from "../../lib/trip-session";
-import { dateInZone } from "../../lib/trip-types";
+import { dateInZone, type SettlementPayment } from "../../lib/trip-types";
 
 export default async function TripPage() {
   const session = await getSession();
@@ -11,7 +11,12 @@ export default async function TripPage() {
 
   try {
     const state = await authenticatedState(session);
-    return <TripShell state={state} memberId={session.member_id} today={dateInZone(state.trip.time_zone)} />;
+    const payments = state.trip.status === "closed"
+      ? await paymentRpc<SettlementPayment[]>("list_settlement_payments", session)
+        .then((rows) => Array.isArray(rows) ? rows : undefined)
+        .catch(() => undefined)
+      : undefined;
+    return <TripShell state={state} payments={payments} memberId={session.member_id} today={dateInZone(state.trip.time_zone)} />;
   } catch (error) {
     if (error instanceof TripServiceError && error.code === "PT401") redirect("/session/reset");
     throw error;

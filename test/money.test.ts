@@ -5,6 +5,7 @@ import {
   formatAmount,
   parseAmount,
   settleBalances,
+  settlementProgress,
   splitEqual,
   splitExact,
   type Expense,
@@ -205,5 +206,31 @@ test("exact plans match brute force on random small balances including ties", ()
     const actual = settleBalances(balances);
     assert.equal(actual.algorithm, "exact");
     assert.deepEqual(actual.transfers, best, JSON.stringify(balances));
+  }
+});
+
+test("recorded installments conserve net paise and reduce only their planned transfers", () => {
+  for (let seed = 1; seed <= 150; seed++) {
+    const nets = { a: -seed, b: -(seed * 13 % 101), c: seed + seed * 13 % 101 };
+    const { transfers } = settleBalances(nets);
+    const payments = transfers.flatMap((transfer, index) => {
+      const first = (seed * 17 + index) % (transfer.amountPaise + 1);
+      const second = (seed * 31 + index) % (transfer.amountPaise - first + 1);
+      return [first, second].filter(Boolean).map((amountPaise) => ({ ...transfer, amountPaise }));
+    });
+    const result = settlementProgress(transfers, nets, payments);
+    assert.equal([...result.remainingNet.values()].reduce((sum, net) => sum + net, 0n), 0n);
+    assert.equal(result.totalPaid, payments.reduce((sum, payment) => sum + BigInt(payment.amountPaise), 0n));
+    assert.equal(result.totalPlanned - result.totalPaid,
+      result.progress.reduce((sum, transfer) => sum + transfer.remaining, 0n));
+    for (const [id, net] of Object.entries(nets)) {
+      const out = payments.filter((payment) => payment.from === id).reduce((sum, payment) => sum + payment.amountPaise, 0);
+      const received = payments.filter((payment) => payment.to === id).reduce((sum, payment) => sum + payment.amountPaise, 0);
+      assert.equal(result.remainingNet.get(id), BigInt(net + out - received));
+      assert.ok(Math.abs(Number(result.remainingNet.get(id))) <= Math.abs(net));
+    }
+    const full = settlementProgress(transfers, nets, transfers);
+    assert.equal(full.totalPaid, full.totalPlanned);
+    assert.ok([...full.remainingNet.values()].every((net) => net === 0n));
   }
 });

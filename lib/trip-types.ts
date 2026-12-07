@@ -43,6 +43,17 @@ export type Leg = {
   mode: typeof legModes[number];
 };
 
+export type SettlementPayment = {
+  id: string;
+  from_member_id: string;
+  to_member_id: string;
+  amount_minor: number;
+  recorded_by_member_id: string;
+  created_at: string;
+  voided_at: string | null;
+  voided_by_member_id: string | null;
+};
+
 export type Analysis = {
   total_paise: number;
   by_category: Record<string, number>;

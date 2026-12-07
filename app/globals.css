@@ -300,3 +300,25 @@ td, thead th:not(:first-child) { text-align: right; }
 .balance-state.owes { color: #f19a8a; }
 @media (min-width: 1000px) { .ledger-insights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; } }
 .balance-summary .avatar { width: 1.7rem; height: 1.7rem; min-width: 1.7rem; display: inline-grid; place-items: center; border-radius: 50%; font-size: .8rem; }
+
+.payment-summary {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .55rem;
+  padding: .75rem; margin: .7rem 0 .25rem; border: 1px solid var(--line); border-radius: .65rem;
+  background: #e8a33d0e;
+}
+.payment-totals, .payment-values { display: grid; gap: .25rem; }
+.payment-values { text-align: right; }
+.payment-status {
+  justify-self: end; padding: .16rem .55rem; border: 1px solid var(--line);
+  border-radius: 99px; font-size: .76rem; line-height: 1.4; white-space: nowrap;
+}
+.settlement li.payment-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) fit-content(65%); align-items: center; padding: .75rem 0;
+}
+.payment-row > :first-child { overflow-wrap: anywhere; }
+.payment-row > :is(form, button) { grid-column: 1 / -1; justify-self: start; }
+.payment-form { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem; }
+.payment-form input { width: 10rem; max-width: 100%; }
+.payment-form .error { flex-basis: 100%; }
+.payment-row p, .payment-values .muted { font-size: .82rem; }
+.payment-totals .amount, .payment-values .amount { white-space: normal; }
