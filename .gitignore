@@ -2,3 +2,8 @@ node_modules/
 .test-build/
 .env*
 !.env.example
+.next/
+*.tsbuildinfo
+playwright-report/
+test-results/
+screenshots/
