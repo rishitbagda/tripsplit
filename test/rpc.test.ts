@@ -82,13 +82,14 @@ test("service RPCs have restricted grants and demo seeding requires database opt
   `, "");
   assert.equal(leaked, 0);
 
+  // The demo opt-in flag table must not be writable by the API service role.
+  await assert.rejects(
+    sql(`insert into public._internal_flags(name, enabled) values ('demo_seed', true);`),
+    /permission denied/);
   await assert.rejects(sql(`
-    select current_database() as db
-    \\gset
+    delete from public._internal_flags where name = 'demo_seed';
     begin;
-    alter database :"db" reset tripsplit.demo_enabled;
     set local role service_role;
-    set local tripsplit.demo_enabled = 'on';
     select * from public.create_trip('Guard',null,null,null,null,'INR','Admin')
     \\gset caller_
     select public.seed_demo_trip(:'caller_trip_id', :'caller_session_token');
@@ -99,10 +100,8 @@ test("demo RPC reproduces the exact Rajasthan trip and atomically closes it", as
   const { before, after, analysis, retry, eligible } = await value<{
     before: State; after: State; analysis: Analysis; retry: Analysis; eligible: string[];
   }>(`
-    select current_database() as db
-    \\gset
     begin;
-    alter database :"db" set tripsplit.demo_enabled = 'on';
+    insert into public._internal_flags(name, enabled) values ('demo_seed', true);
     set local role service_role;
     select * from public.create_trip('Caller',null,null,null,null,'INR','Admin')
     \\gset caller_
