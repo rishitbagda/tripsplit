@@ -349,3 +349,44 @@ td, thead th:not(:first-child) { text-align: right; }
   .upi-qr img { border-radius: .35rem; }
   .upi-qr figcaption { font-size: .72rem; color: var(--muted); }
 }
+
+.budget-card {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  background: linear-gradient(130deg, #5b432329, transparent 70%), var(--panel);
+}
+.budget-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem .9rem; }
+.budget-heading { align-items: center; }
+.budget-heading p { margin-top: .3rem; }
+.budget-heading button { flex-shrink: 0; }
+.budget-readout, .budget-total { display: grid; gap: .7rem; }
+.budget-categories, .budget-inputs { display: grid; gap: .85rem 1.3rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.budget-total + .budget-categories { border-top: 1px solid #f4ede128; padding-top: .85rem; }
+.budget-label { text-transform: capitalize; }
+.budget-row { min-width: 0; display: grid; gap: .36rem; --budget-tone: #a6c4a1; }
+.budget-row[data-state="near"], .budget-badge[data-state="near"] { --budget-tone: #f2b957; }
+.budget-row[data-state="over"], .budget-badge[data-state="over"] { --budget-tone: #ffada3; }
+.budget-card .amount { white-space: normal; overflow-wrap: anywhere; }
+.budget-row .amount { font-size: .92rem; }
+.budget-track { height: .3rem; border-radius: 1rem; background: #f4ede125; overflow: hidden; }
+.budget-total .budget-track { height: .6rem; }
+.budget-track span { display: block; height: 100%; border-radius: inherit; background: var(--budget-tone); }
+.budget-warning { color: var(--budget-tone); }
+.budget-foot { font-size: .9rem; }
+.budget-foot span { color: var(--muted); }
+.budget-editor > label { max-width: 22rem; }
+.budget-badge {
+  display: inline-block;
+  padding: .4rem .75rem;
+  margin-top: .85rem;
+  border: 1px solid var(--budget-tone);
+  border-radius: 1rem;
+  background: #201610;
+  color: var(--budget-tone);
+  font-size: .85rem;
+}
+@media (max-width: 520px) {
+  .budget-categories { grid-template-columns: 1fr; }
+  .budget-heading { gap: .75rem; }
+}
