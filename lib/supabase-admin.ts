@@ -42,7 +42,9 @@ type TripRpc = "update_trip_settings" | "close_trip" | "leave_trip" | "mark_left
 
 type PaymentRpc = "record_settlement_payment" | "void_settlement_payment" | "list_settlement_payments";
 
-async function rpc<T>(name: TripRpc | PaymentRpc | "create_trip" | "join_trip", args: Record<string, unknown>) {
+type UpiRpc = "set_member_upi" | "list_member_upi";
+
+async function rpc<T>(name: TripRpc | PaymentRpc | UpiRpc | "create_trip" | "join_trip", args: Record<string, unknown>) {
   const { data, error, status } = await adminClient().rpc(name, args);
   if (error) throw serviceError(error, status);
   return data as T;
@@ -53,6 +55,10 @@ export function tripRpc<T = unknown>(name: TripRpc, session: Session, args: Reco
 }
 
 export function paymentRpc<T = unknown>(name: PaymentRpc, session: Session, args: Record<string, unknown> = {}) {
+  return rpc<T>(name, { ...args, p_trip_id: session.trip_id, p_session_token: session.session_token });
+}
+
+export function upiRpc<T = unknown>(name: UpiRpc, session: Session, args: Record<string, unknown> = {}) {
   return rpc<T>(name, { ...args, p_trip_id: session.trip_id, p_session_token: session.session_token });
 }
 

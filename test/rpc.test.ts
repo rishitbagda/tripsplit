@@ -61,6 +61,7 @@ test("service RPCs have restricted grants and demo seeding requires database opt
     "leave_trip", "mark_left", "update_trip_settings", "set_member_role", "get_trip_state",
     "close_trip", "seed_demo_trip",
     "record_settlement_payment", "void_settlement_payment", "list_settlement_payments",
+    "set_member_upi", "list_member_upi",
   ];
   const exposed = await value<string[]>(`
     select jsonb_agg(distinct p.proname order by p.proname)
@@ -433,6 +434,74 @@ test("closed-trip payments are authorized, idempotent, auditable and bounded by 
       delete from public.expenses where trip_id = '${trip}';
       delete from public.members where trip_id = '${trip}';
       delete from public.trips where id = '${trip}';
+      commit;`, "");
+  }
+});
+
+test("UPI IDs belong to the caller and stay scoped to their INR trip", async () => {
+  const create = (currency: string) => value<Session>(
+    `select to_jsonb(t) from public.create_trip('UPI test', null, null, null, null, '${currency}', 'Admin') t;`);
+  const primary = await create("INR");
+  const other = await create("INR");
+  const nonInr = await create("USD");
+  const trip = primary.trip_id;
+  const state = (session: Session) => value<State>(
+    `select public.get_trip_state('${session.trip_id}', '${session.session_token}');`);
+  const list = (session: Session) => value<Record<string, string>>(
+    `select public.list_member_upi('${session.trip_id}', '${session.session_token}');`);
+  const set = (session: Session, vpa: string | null) => sql(
+    `select public.set_member_upi('${session.trip_id}', '${session.session_token}', ${vpa === null ? "null" : literal(vpa)});`);
+  const frozen = () => sql(`select encode(jsonb_send(close_analysis), 'hex')
+    from public.trips where id = '${trip}';`, "");
+  try {
+    const recipient = await value<{ member_id: string; session_token: string }>(
+      `select to_jsonb(j) from public.join_trip('${primary.join_code}', 'Recipient') j;`);
+    const recipientSession = { ...primary, session_token: recipient.session_token };
+    const adminId = (await state(primary)).members.find(({ name }) => name === "Admin")!.id;
+    const otherId = (await state(other)).members[0].id;
+    await sql(`select public.mark_left('${trip}', '${primary.session_token}', '${recipient.member_id}');`);
+    await sql(`select public.close_trip('${trip}', '${primary.session_token}');`);
+    const before = await frozen();
+    assert.ok(before.length > 0);
+
+    assert.deepEqual(await list(recipientSession), {});
+    await set(recipientSession, " \tRecipient.Name@Bank2\n ");
+    await set(primary, "admin@testbank");
+    await set(other, "other@testbank");
+    assert.deepEqual(await list(recipientSession), {
+      [recipient.member_id]: "Recipient.Name@Bank2", [adminId]: "admin@testbank",
+    });
+    assert.deepEqual(await list(other), { [otherId]: "other@testbank" });
+    await assert.rejects(list({ ...primary, session_token: other.session_token }), /PT401/);
+    await assert.rejects(set({ ...primary, session_token: other.session_token }, "foreign@bank"), /PT401/);
+    await assert.rejects(sql(`select public.set_member_upi('${trip}', '${primary.session_token}',
+      '${recipient.member_id}', 'forged@bank');`), /42883/);
+    await assert.rejects(sql(`update public.member_upi set upi_id = 'forged@bank';`), /42501/);
+    await assert.rejects(set(nonInr, "someone@testbank"), /PT400/);
+    assert.deepEqual(await list(nonInr), {});
+
+    for (const invalid of ["a@bank", "foo@9bank", "foo@bad-bank", "foo@@bank",
+      "foo@bank\nother", `${"a".repeat(257)}@bank`, `foo@${"b".repeat(65)}`]) {
+      await assert.rejects(set(recipientSession, invalid), /PT400/);
+    }
+    assert.equal((await list(primary))[recipient.member_id], "Recipient.Name@Bank2");
+    const longest = `${"a".repeat(256)}@${"b".repeat(64)}`;
+    // The table limits the total length to 320 even though the pattern allows 321.
+    await assert.rejects(set(recipientSession, longest), /PT400/);
+    await set(recipientSession, longest.slice(0, -1));
+    assert.equal((await list(primary))[recipient.member_id], longest.slice(0, -1));
+
+    await set(recipientSession, "  ");
+    await set(primary, null);
+    assert.deepEqual(await list(primary), {});
+    assert.equal(await frozen(), before);
+  } finally {
+    const ids = [primary.trip_id, other.trip_id, nonInr.trip_id].map(literal).join(", ");
+    await sql(`begin;
+      delete from public.member_upi where trip_id in (${ids});
+      delete from public.activity_log where trip_id in (${ids});
+      delete from public.members where trip_id in (${ids});
+      delete from public.trips where id in (${ids});
       commit;`, "");
   }
 });

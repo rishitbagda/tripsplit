@@ -71,6 +71,7 @@ export type TripState = {
     start_date: string | null;
     end_date: string | null;
     time_zone: string;
+    base_currency: string;
     join_code: string;
     status: "open" | "closed";
     route_version: number;
