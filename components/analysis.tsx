@@ -1,4 +1,74 @@
-import { dayLabel, money, type Analysis } from "../lib/trip-types";
+import { useRef, useState, type FormEvent } from "react";
+import { settlementProgress, type Transfer } from "../lib/money";
+import { dayLabel, decimal, money, paise, type Analysis, type Member, type SettlementPayment } from "../lib/trip-types";
+import { useTripWrite, WriteForm, type Report } from "./trip-write";
+
+type PaymentView = {
+  payments: SettlementPayment[];
+  members: Member[];
+  actorId: string;
+  admin: boolean;
+  timeZone: string;
+  report: Report;
+};
+
+function RecordPayment({ transfer, remaining, report }: { transfer: Transfer; remaining: bigint; report: Report }) {
+  const [editing, setEditing] = useState(false);
+  const retry = useRef<{ amount: number; id: string }>(undefined);
+  const { submit, pending, error } = useTripWrite(report);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const form = new FormData(event.currentTarget);
+    const amount = paise(String(form.get("amount") ?? ""));
+    const id = retry.current?.amount === amount ? retry.current.id : crypto.randomUUID();
+    retry.current = { amount, id };
+    form.set("request_id", id);
+    const result = await submit({ kind: "record-payment", from: transfer.from, to: transfer.to }, form, () => setEditing(false));
+    if (result && (result.ok || !result.retryable)) retry.current = undefined;
+  }
+
+  if (!editing) return <button type="button" disabled={pending} onClick={() => setEditing(true)}>Mark paid</button>;
+  return <form className="payment-form" onSubmit={save}>
+    <label>Payment amount (₹)
+      <input name="amount" inputMode="decimal" defaultValue={decimal(Number(remaining))} disabled={pending} required />
+    </label>
+    <div className="actions">
+      <button className="solid" disabled={pending}>{pending ? "Saving…" : "Record payment"}</button>
+      <button type="button" disabled={pending} onClick={() => setEditing(false)}>Cancel</button>
+    </div>
+    {error && <p className="error" role="alert">{error}</p>}
+  </form>;
+}
+
+function PaymentHistory({ view, names }: { view: PaymentView; names: Map<string, string> }) {
+  const dateTime = new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium", timeStyle: "short", timeZone: view.timeZone,
+  });
+  return <section className="glass settlement" aria-labelledby="payment-history-heading">
+    <h3 id="payment-history-heading">Payment history</h3>
+    {view.payments.length ? <ul>{view.payments.map((payment) => <li className="payment-row" key={payment.id}>
+      <div>
+        <strong>{names.get(payment.from_member_id)} <span className="accent">→</span> {names.get(payment.to_member_id)}</strong>
+        <p className="muted">Recorded by {names.get(payment.recorded_by_member_id)} · <time dateTime={payment.created_at}>
+          {dateTime.format(new Date(payment.created_at))}
+        </time></p>
+        {payment.voided_at && <p className="muted">Voided by {names.get(payment.voided_by_member_id ?? "")} · <time dateTime={payment.voided_at}>
+          {dateTime.format(new Date(payment.voided_at))}
+        </time></p>}
+      </div>
+      <div className="payment-values">
+        <strong className="amount">{money(payment.amount_minor)}</strong>
+        <span className="payment-status">{payment.voided_at ? "Voided" : "Recorded"}</span>
+      </div>
+      {!payment.voided_at && (view.admin || view.actorId === payment.recorded_by_member_id) &&
+        <WriteForm operation={{ kind: "void-payment", id: payment.id }} report={view.report} confirmText="Void this recorded payment?">
+          {(pending) => <button className="danger" disabled={pending}>{pending ? "Please wait…" : "Void payment"}</button>}
+        </WriteForm>}
+    </li>)}</ul> : <p className="muted">No payments recorded yet.</p>}
+  </section>;
+}
 
 function SpendChart({ title, entries }: { title: string; entries: [string, number][] }) {
   const maximum = entries.reduce((max, [, amount]) => Math.max(max, amount), 1);
@@ -12,8 +82,18 @@ function SpendChart({ title, entries }: { title: string; entries: [string, numbe
   </figure>;
 }
 
-export function TripAnalysis({ analysis }: { analysis: Analysis }) {
-  const names = new Map(analysis.per_person.map((person) => [person.member_id, person.name]));
+export function TripAnalysis({ analysis, paymentView }: { analysis: Analysis; paymentView?: PaymentView }) {
+  const names = new Map(paymentView?.members.map(({ id, name }) => [id, name]) ??
+    analysis.per_person.map(({ member_id, name }) => [member_id, name]));
+  const transfers = analysis.settlement.transfers;
+  const settlement = paymentView && settlementProgress(
+    transfers,
+    Object.fromEntries(analysis.per_person.map(({ member_id, net_paise }) => [member_id, net_paise])),
+    paymentView.payments.filter((payment) => !payment.voided_at).map((payment) => ({
+      from: payment.from_member_id, to: payment.to_member_id, amountPaise: payment.amount_minor,
+    })),
+  );
+  const allSettled = settlement && settlement.totalPaid === settlement.totalPlanned;
   return <div className="stack">
     <div className="section-head">
       <h2>Trip analysis</h2>
@@ -37,12 +117,46 @@ export function TripAnalysis({ analysis }: { analysis: Analysis }) {
     </div>
     <section className="glass settlement">
       <h3>Settlement plan</h3>
-      {analysis.settlement.transfers.length ? <ul>
-        {analysis.settlement.transfers.map((transfer, index) => <li key={index}>
-          <span>{names.get(transfer.from)} <span className="accent">→</span> {names.get(transfer.to)}</span>
-          <strong className="amount">{money(transfer.amountPaise)}</strong>
-        </li>)}
-      </ul> : <p className="muted">Everyone is settled.</p>}
+      {settlement && <div className="payment-summary">
+        <div className="payment-totals">
+          <span className="eyebrow">Settled so far</span>
+          <strong className="amount">{money(settlement.totalPaid)} of {money(settlement.totalPlanned)} paid</strong>
+        </div>
+        {allSettled && <strong className="payment-status positive">All settled</strong>}
+      </div>}
+      {transfers.length ? <ul>
+        {transfers.map((transfer, index) => {
+          const progress = settlement && settlement.progress[index];
+          const mayRecord = paymentView && (paymentView.admin ||
+            paymentView.actorId === transfer.from || paymentView.actorId === transfer.to);
+          const status = progress?.remaining === 0n ? "Paid" : progress?.paid ? "Part paid" : "Pending";
+          return <li className={progress ? "payment-row" : undefined} key={index}>
+            <span>{names.get(transfer.from)} <span className="accent">→</span> {names.get(transfer.to)}</span>
+            {progress ? <div className="payment-values">
+              <strong className={`payment-status ${status === "Paid" ? "positive" : status === "Part paid" ? "accent" : ""}`}>{status}</strong>
+              <span className="amount muted">{money(progress.paid)} of {money(transfer.amountPaise)} paid</span>
+            </div> : <strong className="amount">{money(transfer.amountPaise)}</strong>}
+            {mayRecord && progress && progress.remaining > 0n &&
+              <RecordPayment transfer={transfer} remaining={progress.remaining} report={paymentView.report} />}
+          </li>;
+        })}
+      </ul> : !settlement && <p className="muted">Everyone is settled.</p>}
     </section>
+    {settlement && <div className="glass ledger-table">
+      <table>
+        <caption className="eyebrow">Remaining balances</caption>
+        <thead><tr><th scope="col">Traveller</th><th scope="col">Remaining net</th></tr></thead>
+        <tbody>{analysis.per_person.map(({ member_id, name }) => {
+          const net = settlement.remainingNet.get(member_id)!;
+          return <tr key={member_id}>
+            <th scope="row">{name}</th>
+            <td className={`amount ${net < 0n ? "negative" : net > 0n ? "positive" : ""}`}>
+              {net > 0n ? "+" : ""}{money(net)}
+            </td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>}
+    {paymentView && <PaymentHistory view={paymentView} names={names} />}
   </div>;
 }

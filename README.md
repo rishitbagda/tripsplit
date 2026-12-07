@@ -55,6 +55,7 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - Running balances panel and a ledger with category summary, split tags and a late-joiner divider.
 - Join by link and by typed code, with validation and clear errors.
 - Exact settlement search up to 22 balances.
+- Record and void full or partial [settlement payments](#extra-feature-settlement-payments) after closing a trip.
 - Idempotent writes, optimistic version conflicts and server-side session checks.
 
 ## Screenshots
@@ -189,3 +190,9 @@ Live deployment: Vercel (Next.js) on the Supabase backend; see repo About for th
 The add and edit expense screen shows deterministic equal shares and validates manually entered exact shares to the paise. The ledger groups expenses by date, flags where travellers joined, and summarizes spending by category. Route write controls wait for the refreshed trip version before accepting another change.
 
 OpenAI Codex assisted with the Stage 4 UI, route synchronization fix, and verification.
+
+## Extra feature: settlement payments
+
+After closing a trip, travellers can see how much of each planned transfer has been paid and what each person still owes or is owed. Either party can record a full or partial payment, including a departed member who still has their trip session. An active admin can record any planned transfer. The recorder or an active admin can void an entry, and voided entries stay in Payment history.
+
+Payment records never change the stored settlement plan or the net balances captured at close. The read-only demo has no payment controls.

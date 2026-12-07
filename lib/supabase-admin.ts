@@ -40,7 +40,9 @@ type TripRpc = "update_trip_settings" | "close_trip" | "leave_trip" | "mark_left
   "create_expense" | "edit_expense" | "delete_expense" | "add_stop" | "edit_stop" |
   "remove_stop" | "reorder_stops" | "set_leg_mode" | "suggest_participants" | "get_trip_state";
 
-async function rpc<T>(name: TripRpc | "create_trip" | "join_trip", args: Record<string, unknown>) {
+type PaymentRpc = "record_settlement_payment" | "void_settlement_payment" | "list_settlement_payments";
+
+async function rpc<T>(name: TripRpc | PaymentRpc | "create_trip" | "join_trip", args: Record<string, unknown>) {
   const { data, error, status } = await adminClient().rpc(name, args);
   if (error) throw serviceError(error, status);
   return data as T;
@@ -48,6 +50,10 @@ async function rpc<T>(name: TripRpc | "create_trip" | "join_trip", args: Record<
 
 export function tripRpc<T = unknown>(name: TripRpc, session: Session, args: Record<string, unknown> = {}) {
   return rpc<T>(name, { ...args, trip_id: session.trip_id, session_token: session.session_token });
+}
+
+export function paymentRpc<T = unknown>(name: PaymentRpc, session: Session, args: Record<string, unknown> = {}) {
+  return rpc<T>(name, { ...args, p_trip_id: session.trip_id, p_session_token: session.session_token });
 }
 
 export async function createMembership(fields: {
