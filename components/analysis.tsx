@@ -1,10 +1,13 @@
 import { useRef, useState, type FormEvent } from "react";
 import { settlementProgress, type Transfer } from "../lib/money";
 import { dayLabel, decimal, money, paise, type Analysis, type Member, type SettlementPayment } from "../lib/trip-types";
+import { upiPayLink } from "../lib/upi";
 import { useTripWrite, WriteForm, type Report } from "./trip-write";
+import { UpiPayment } from "./upi-payment";
 
 type PaymentView = {
   payments: SettlementPayment[];
+  upi?: { trip: string; ids: Record<string, string> };
   members: Member[];
   actorId: string;
   admin: boolean;
@@ -129,6 +132,13 @@ export function TripAnalysis({ analysis, paymentView }: { analysis: Analysis; pa
           const progress = settlement && settlement.progress[index];
           const mayRecord = paymentView && (paymentView.admin ||
             paymentView.actorId === transfer.from || paymentView.actorId === transfer.to);
+          const receiver = names.get(transfer.to);
+          const upi = progress && progress.remaining > 0n &&
+            (paymentView.admin || paymentView.actorId === transfer.from) && receiver && paymentView.upi;
+          const vpa = upi && upi.ids[transfer.to];
+          const href = upi && vpa && receiver && progress
+            ? upiPayLink({ vpa, name: receiver, amountPaise: progress.remaining, trip: upi.trip })
+            : undefined;
           const status = progress?.remaining === 0n ? "Paid" : progress?.paid ? "Part paid" : "Pending";
           return <li className={progress ? "payment-row" : undefined} key={index}>
             <span>{names.get(transfer.from)} <span className="accent">→</span> {names.get(transfer.to)}</span>
@@ -136,6 +146,8 @@ export function TripAnalysis({ analysis, paymentView }: { analysis: Analysis; pa
               <strong className={`payment-status ${status === "Paid" ? "positive" : status === "Part paid" ? "accent" : ""}`}>{status}</strong>
               <span className="amount muted">{money(progress.paid)} of {money(transfer.amountPaise)} paid</span>
             </div> : <strong className="amount">{money(transfer.amountPaise)}</strong>}
+            {href ? <UpiPayment key={href} href={href} /> :
+              upi && <p className="upi-hint muted">Ask {receiver} to add a UPI ID</p>}
             {mayRecord && progress && progress.remaining > 0n &&
               <RecordPayment transfer={transfer} remaining={progress.remaining} report={paymentView.report} />}
           </li>;

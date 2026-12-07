@@ -13,8 +13,8 @@ import { TripWriteProvider, WriteForm } from "./trip-write";
 
 type Section = "Expenses" | "Route" | "Members" | "Settings" | "Close" | "Analysis";
 
-export function TripShell({ state, memberId, today, payments, readOnly = false }: {
-  state: TripState; memberId?: string; today: string; payments?: SettlementPayment[]; readOnly?: boolean;
+export function TripShell({ state, memberId, today, payments, memberUpi, readOnly = false }: {
+  state: TripState; memberId?: string; today: string; payments?: SettlementPayment[]; memberUpi?: Record<string, string>; readOnly?: boolean;
 }) {
   const { trip, stops, legs, members, expenses } = state;
   const router = useRouter();
@@ -110,7 +110,7 @@ export function TripShell({ state, memberId, today, payments, readOnly = false }
       {notice && <p className="notice glass" role="status">{notice}</p>}
       {current === "Expenses" && <Expenses state={state} memberId={memberId} today={today} photo={photo} admin={admin} editable={editable} report={setNotice} />}
       {current === "Route" && <Route state={state} editable={editable} report={setNotice} selectStop={setSelectedStop} />}
-      {current === "Members" && <Members state={state} memberId={memberId} admin={admin} editable={editable} mayLeave={!readOnly && !!actor && !actor.left_at} report={setNotice} />}
+      {current === "Members" && <Members state={state} memberId={memberId} admin={admin} editable={editable} mayLeave={!readOnly && !!actor && !actor.left_at} report={setNotice} memberUpi={!readOnly ? memberUpi : undefined} />}
       {current === "Settings" && <div className="stack">
         <h2>Settings</h2>
         <WriteForm className="glass form-card" key={[trip.name, trip.start_date, trip.end_date].join("|")} operation={{ kind: "settings" }} report={setNotice} onDone={() => setNotice("Trip settings saved.")}>
@@ -132,7 +132,7 @@ export function TripShell({ state, memberId, today, payments, readOnly = false }
         </WriteForm>
       </div>}
       {current === "Analysis" && trip.close_analysis && <TripAnalysis analysis={trip.close_analysis} paymentView={payments && actor && !readOnly ? {
-        payments, actorId: actor.id, admin, members, timeZone: trip.time_zone, report: setNotice,
+        payments, upi: memberUpi && { trip: trip.name, ids: memberUpi }, actorId: actor.id, admin, members, timeZone: trip.time_zone, report: setNotice,
       } : undefined} />}
       <footer className="trip-footer">
         {readOnly ? <Link className="button solid" href="/">Create your own trip</Link> :

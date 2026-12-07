@@ -11,6 +11,7 @@ import {
   type Expense,
   type Transfer,
 } from "../lib/money";
+import { isValidVpa, upiPayLink } from "../lib/upi";
 
 const sum = (values: Record<string, number>) =>
   Object.values(values).reduce((total, value) => total + value, 0);
@@ -232,5 +233,29 @@ test("recorded installments conserve net paise and reduce only their planned tra
     const full = settlementProgress(transfers, nets, transfers);
     assert.equal(full.totalPaid, full.totalPlanned);
     assert.ok([...full.remainingNet.values()].every((net) => net === 0n));
+  }
+});
+
+test("UPI links keep integer paise exact and encode each field", () => {
+  const details = { vpa: "  a.b_c-D@Bank2 ", name: "Riya & Neha + परिवार", trip: "Jaipur / Udaipur?" };
+  assert.equal(upiPayLink({ ...details, amountPaise: 60000 }),
+    "upi://pay?pa=a.b_c-D%40Bank2&pn=Riya%20%26%20Neha%20%2B%20%E0%A4%AA%E0%A4%B0%E0%A4%BF%E0%A4%B5%E0%A4%BE%E0%A4%B0" +
+    "&am=600.00&cu=INR&tn=Jaipur%20%2F%20Udaipur%3F%20settlement");
+  for (const [paise, rupees] of [
+    [1, "0.01"], [10n, "0.10"], [99, "0.99"], [100000001n, "1000000.01"],
+    [Number.MAX_SAFE_INTEGER, "90071992547409.91"],
+  ] as const) {
+    assert.equal(new URL(upiPayLink({ ...details, amountPaise: paise })).searchParams.get("am"), rupees);
+  }
+});
+
+test("UPI ID validation trims input and enforces the VPA syntax and limits", () => {
+  for (const vpa of ["name@bank", "  A._-@B2\t", `${"a".repeat(256)}@${"b".repeat(63)}`, `aa@${"b".repeat(64)}`]) {
+    assert.ok(isValidVpa(vpa), vpa);
+  }
+  for (const vpa of ["", "a@bank", "name@b", "name@2bank", "name@bad-bank", "a+b@bank",
+    "a b@bank", "name@@bank", "नाम@bank", "name@bank\nextra", "upi://pay?pa=name@bank",
+    `${"a".repeat(257)}@bank`, `name@${"b".repeat(65)}`, `${"a".repeat(256)}@${"b".repeat(64)}`]) {
+    assert.equal(isValidVpa(vpa), false, vpa);
   }
 });
