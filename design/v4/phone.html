@@ -1,0 +1,105 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400;1,500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0C0A08;--paper:#F4EDE1;--muted:#A89C88;--amber:#E8A33D;--pos:#8CCB8E;--neg:#E8765C;
+--glass:rgba(14,11,8,.58);--line:rgba(244,237,225,.14)}
+*{margin:0;box-sizing:border-box;font-family:'Space Grotesk',sans-serif}
+body{background:#222}
+.phone{width:390px;height:844px;position:relative;color:var(--paper);display:flex;flex-direction:column;overflow:hidden}
+.bg{position:absolute;inset:0;background:url('udaipur.jpg') center 38%/cover no-repeat;transform:scale(1.02)}
+.scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,10,8,.42) 0%,rgba(12,10,8,.18) 24%,rgba(12,10,8,.66) 44%,rgba(12,10,8,.94) 64%,#0C0A08 86%)}
+.top{position:relative;padding:16px 18px 0;display:flex;justify-content:space-between;align-items:center}
+.smallcaps{font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(244,237,225,.85)}
+.chipnet{font-size:9.5px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(8px)}
+h1{position:relative;padding:8px 18px 0;font-family:'Fraunces',serif;font-weight:500;font-size:33px;line-height:1.02;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+h1 em{font-style:italic;color:var(--amber)}
+.journey{position:relative;display:flex;align-items:flex-start;padding:12px 18px 4px}
+.j-stop{flex:1;text-align:center;position:relative}
+.j-stop .im{width:38px;height:38px;border-radius:50%;border:2px solid rgba(244,237,225,.4);background-size:cover;background-position:center;margin:0 auto;position:relative;z-index:2;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.j-stop.now .im{border-color:var(--amber);box-shadow:0 0 0 3px rgba(232,163,61,.3),0 2px 12px rgba(0,0,0,.5)}
+.j-stop .nm{font-size:9px;font-weight:600;margin-top:4px;color:rgba(244,237,225,.8)}
+.j-stop.now .nm{color:var(--amber)}
+.j-stop::before{content:"";position:absolute;top:19px;left:-50%;width:100%;height:1.5px;background:rgba(244,237,225,.35);z-index:1}
+.j-stop:first-child::before{display:none}
+.stack{position:relative;flex:1;margin-top:6px;padding:6px 16px 0;display:flex;flex-direction:column;gap:8px}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);padding:11px 14px}
+.stats{display:flex;align-items:baseline;justify-content:space-between}
+.stats .lbl{font-size:8.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.stats .big{font-family:'Fraunces',serif;font-size:27px;font-weight:600}
+.stats .big em{font-style:italic}
+.stats .div{width:1px;align-self:stretch;background:var(--line);margin:0 12px}
+.lbl2{font-size:8.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.lbl2 .rule{flex:1;height:1px;background:var(--line)}
+.erow{display:flex;align-items:center;gap:10px;padding:5px 0}
+.erow+.erow{border-top:1px dashed var(--line)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:none}
+.erow .t{font-size:12.5px;font-weight:600}
+.erow .s{font-size:10px;color:var(--muted)}
+.erow .a{margin-left:auto;font-family:'Fraunces',serif;font-size:17px;font-weight:600}
+.bals{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bal{background:rgba(244,237,225,.06);border:1px solid var(--line);border-radius:10px;padding:6px 3px;text-align:center}
+.bal .n{font-size:9px;font-weight:600;color:var(--muted)}
+.bal .v{font-family:'Fraunces',serif;font-size:11.5px;font-weight:600;margin-top:1px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.srow{display:flex;align-items:center;font-size:12px;font-weight:600;padding:3px 0;gap:6px}
+.srow .a{margin-left:auto;font-family:'Fraunces',serif;font-size:14px}
+.srow .arr{color:var(--amber)}
+.note{font-size:10px;color:var(--muted);text-align:center}
+.foot{position:relative;border-top:1px solid var(--line);background:rgba(10,8,6,.82);backdrop-filter:blur(12px);padding:10px 16px 14px;display:flex;justify-content:space-between;align-items:center}
+.nav{font-size:9.5px;font-weight:600;color:var(--muted);text-align:center}
+.nav.on{color:var(--amber)}
+.fab{background:var(--amber);color:#1B1206;border-radius:999px;padding:12px 20px;font-weight:700;font-size:13.5px;margin-top:-30px;box-shadow:0 6px 20px rgba(232,163,61,.35)}
+</style></head><body>
+<div class="phone">
+  <div class="bg"></div><div class="scrim"></div>
+  <div class="top"><span class="smallcaps">Rajasthan Trip &middot; Dec 12&ndash;17</span><span class="chipnet">&#931; Net &#8377;0 &#10003;</span></div>
+  <h1>Day five,<br><em>Udaipur</em></h1>
+  <div class="journey">
+    <div class="j-stop"><div class="im" style="background-image:url('delhi.jpg')"></div><div class="nm">Delhi</div></div>
+    <div class="j-stop"><div class="im" style="background-image:url('jaipur.jpg')"></div><div class="nm">Jaipur</div></div>
+    <div class="j-stop"><div class="im" style="background-image:url('ajmer.jpg')"></div><div class="nm">Ajmer</div></div>
+    <div class="j-stop"><div class="im" style="background-image:url('pushkar.jpg')"></div><div class="nm">Pushkar</div></div>
+    <div class="j-stop now"><div class="im" style="background-image:url('udaipur.jpg')"></div><div class="nm">Udaipur</div></div>
+  </div>
+  <div class="stack">
+    <div class="panel stats">
+      <span><span class="lbl">Spent today</span><br><span class="big">&#8377;3,200</span></span>
+      <span class="div"></span>
+      <span style="text-align:right"><span class="lbl">Trip total</span><br><span class="big"><em>&#8377;18,000</em></span></span>
+    </div>
+    <div class="panel">
+      <div class="lbl2" style="margin-bottom:2px">Tonight &middot; 16 Dec<span class="rule"></span>2 expenses</div>
+      <div>
+        <div class="erow"><span class="dot"></span><span><span class="t">Lake Pichola boat ride</span><br><span class="s">Neha paid &middot; 4 ways &middot; &#8377;500 each</span></span><span class="a">&#8377;2,000</span></div>
+        <div class="erow"><span class="dot" style="background:#B98A3D"></span><span><span class="t">City Palace tickets</span><br><span class="s">Aman paid &middot; 4 ways &middot; &#8377;300 each</span></span><span class="a">&#8377;1,200</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="lbl2">Balances<span class="rule"></span>exact, paise-level</div>
+      <div class="bals" style="margin-top:6px">
+        <div class="bal"><div class="n">Aman</div><div class="v pos">+5,116.66</div></div>
+        <div class="bal"><div class="n">Riya</div><div class="v neg">&minus;1,283.33</div></div>
+        <div class="bal"><div class="n">Karan</div><div class="v neg">&minus;4,283.33</div></div>
+        <div class="bal"><div class="n">Neha</div><div class="v pos">+450.00</div></div>
+      </div>
+    </div>
+    <div class="panel" style="border-left:3px solid var(--amber)">
+      <div class="lbl2" style="margin-bottom:3px">Settles in 3 transfers &middot; exact minimum</div>
+      <div class="srow">Karan <span class="arr">&rarr;</span> Aman<span class="a">&#8377;4,283.33</span></div>
+      <div class="srow">Riya <span class="arr">&rarr;</span> Aman<span class="a">&#8377;833.33</span></div>
+      <div class="srow">Riya <span class="arr">&rarr;</span> Neha<span class="a">&#8377;450.00</span></div>
+    </div>
+    <div class="panel" style="display:flex;align-items:center;gap:10px;padding:9px 14px">
+      <span class="dot" style="background:#8C7AB8"></span>
+      <span style="font-size:11.5px;font-weight:600">Up next &middot; Day 6<span style="color:var(--muted);font-weight:500"> &nbsp;Udaipur &middot; close trip &amp; settle up</span></span>
+      <span style="margin-left:auto;font-family:'Fraunces',serif;font-size:13px;color:var(--amber)">Dec 17</span>
+    </div>
+    <div class="note">Neha joined Day 4 &middot; not charged for &#8377;11,800 of pre-join expenses</div>
+  </div>
+  <div class="foot">
+    <div class="nav">Route</div><div class="nav on">Expenses</div>
+    <div class="fab">+ Add expense</div>
+    <div class="nav">Balances</div><div class="nav">Settle</div>
+  </div>
+</div>
+</body></html>
