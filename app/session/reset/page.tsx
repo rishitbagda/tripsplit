@@ -12,6 +12,7 @@ export default function ResetSessionPage() {
     try {
       window.location.replace(await resetInvalidSession());
     } catch {
+      // Keep the recovery page open so the user can retry the session reset.
       setError(true);
     }
   }

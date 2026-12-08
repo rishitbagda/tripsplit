@@ -98,6 +98,7 @@ export function paise(text: string) {
   try {
     return parseAmount(value);
   } catch {
+    // Use the invalid amount sentinel for callers that validate form fields.
     return -1;
   }
 }

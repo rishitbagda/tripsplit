@@ -25,6 +25,7 @@ export function StopSuggestions({ name }: { name: string }) {
       const data = await response.json();
       setState(data?.status === "ok" && data.card ? { kind: "ok", card: data.card } : { kind: "unavailable" });
     } catch {
+      // Show the unavailable state when the suggestion request fails.
       setState({ kind: "unavailable" });
     }
   }

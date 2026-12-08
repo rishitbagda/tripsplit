@@ -38,6 +38,7 @@ async function cachedBody(name: string): Promise<string | null> {
     if (error || !data) return null;
     return typeof data === "string" ? data : null;
   } catch {
+    // A cache failure should fall through to the live suggestion path.
     return null;
   }
 }
@@ -48,6 +49,7 @@ async function callsToday(): Promise<number> {
     if (error || typeof data !== "number") return memoryCallsToday();
     return data;
   } catch {
+    // Use the per-instance counter while the database is unreachable.
     return memoryCallsToday();
   }
 }
@@ -81,6 +83,7 @@ async function fetchSuggestion(stop: string): Promise<string | null> {
     if (!response.ok) return null;
     return parseGeminiText(await response.json());
   } catch {
+    // An upstream failure leaves the suggestion unavailable.
     return null;
   }
 }

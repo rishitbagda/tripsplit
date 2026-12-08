@@ -16,6 +16,7 @@ export function RecapShare({ token }: { token: string | null }) {
       try {
         await updateRecapShare(operation);
       } catch {
+        // Keep the current share controls available so the admin can retry.
         setNotice("Could not update the recap link. Try again.");
       }
     });
@@ -26,6 +27,7 @@ export function RecapShare({ token }: { token: string | null }) {
       await navigator.clipboard.writeText(new URL(url, window.location.origin).href);
       setNotice("Recap link copied.");
     } catch {
+      // The displayed recap address can still be copied manually.
       setNotice("Copy the recap link from its address.");
     }
   }
