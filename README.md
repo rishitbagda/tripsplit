@@ -43,12 +43,12 @@ Every must-have requirement (PS sections 4.1-4.7) and every listed edge case, ma
 
 | PS requirement | Implementation |
 | --- | --- |
-| 4.1 Trip and group management | Create trip (name, origin, destination, waypoints, dates, currency) in `app/page.tsx`; invite link and 12-character join code in `app/join/`; join and leave dates recorded per member with day-granularity expense eligibility and admin override; Admin and Member roles; same data for everyone with refresh-based sync (re-read after each change, on tab focus, and every 20 s on closed trips, Analysis and Members) in `components/trip-shell.tsx`. |
-| 4.2 Route planning with multiple stops | `components/route.tsx`: any number of intermediate stops; add, remove, edit and reorder at any time, including mid-route inserts; per-leg travel mode (car, bus, train, flight, bike, walk); per-stop arrival/departure, stay length and notes; shared with the whole group; route map in `components/route-map.tsx`. |
-| 4.3 Expense tracking | `components/expenses.tsx`: title, amount, the six categories, date, one payer, split among selected people; equal split and exact per-person amounts with a remaining-to-assign indicator; late-joiner / early-leaver eligibility by date with an explicit admin include ("Included by override" flag); fixed expenses with a named payer list; exact paisa rounding so shares always sum to the total. |
-| 4.4 Live balances | Running net balance for every member on the trip screen (`components/expenses.tsx` balances panel), updated after every change. |
+| 4.1 Trip and group management | Create trip (name, origin, destination, waypoints, dates, currency) in `src/app/page.tsx`; invite link and 12-character join code in `src/app/join/`; join and leave dates recorded per member with day-granularity expense eligibility and admin override; Admin and Member roles; same data for everyone with refresh-based sync (re-read after each change, on tab focus, and every 20 s on closed trips, Analysis and Members) in `src/components/trip/trip-shell.tsx`. |
+| 4.2 Route planning with multiple stops | `src/components/route/route.tsx`: any number of intermediate stops; add, remove, edit and reorder at any time, including mid-route inserts; per-leg travel mode (car, bus, train, flight, bike, walk); per-stop arrival/departure, stay length and notes; shared with the whole group; route map in `src/components/route/route-map.tsx`. |
+| 4.3 Expense tracking | `src/components/expenses/expenses.tsx`: title, amount, the six categories, date, one payer, split among selected people; equal split and exact per-person amounts with a remaining-to-assign indicator; late-joiner / early-leaver eligibility by date with an explicit admin include ("Included by override" flag); fixed expenses with a named payer list; exact paisa rounding so shares always sum to the total. |
+| 4.4 Live balances | Running net balance for every member on the trip screen (`src/components/expenses/expenses.tsx` balances panel), updated after every change. |
 | 4.5 End-of-trip analysis and settlement | Closing the trip stores an immutable analysis snapshot (`close_analysis`): total cost, per-person paid vs consumed vs net, category chart, day-wise chart, and a settlement plan. The plan searches for the fewest transfers (exact search up to 22 non-zero balances, checked against a brute-force oracle in `test/money.test.js`; greedy fallback beyond, recorded in the result); circular debts cancel out. |
-| 4.6 Frontend and experience | Tailwind CSS 4 design system with Fraunces and Space Grotesk type, mobile-first responsive layouts, and explicit loading, empty and error states across `components/`. |
+| 4.6 Frontend and experience | Tailwind CSS 4 design system with Fraunces and Space Grotesk type, mobile-first responsive layouts, and explicit loading, empty and error states across `src/components/`. |
 | 4.7 Deployment | Live at https://tripsplit-rishitbagda.vercel.app (this repo auto-deploys from `main`); a pre-filled read-only demo trip for evaluators is at `/demo`. |
 
 | PS edge case | How it is handled |
@@ -77,19 +77,32 @@ Every must-have requirement (PS sections 4.1-4.7) and every listed edge case, ma
 ## Repository structure
 
 ```
-app/            Next.js routes, server actions and API handlers (App Router)
-assets/         Images imported by the app (stop photos)
-components/     React components for the trip UI (expenses, route, members, analysis, UPI, recap)
-demo/           Read-only demo-trip snapshot served at /demo
-docs/           Documentation assets: README screenshots
-e2e/            Playwright browser tests (run against a deployment)
-lib/            Shared logic: money, settlement, budgets, geo, Supabase access
-scripts/        Build and verification helpers
-supabase/       Database migrations (apply in filename order)
-test/           Unit and database (RPC) tests
+src/
+  app/            Next.js routes, server actions and API handlers (App Router)
+  assets/         Images imported by the app (stop photos)
+  components/
+    trip/         Trip shell, write path, entry/join, members, analysis
+    expenses/     Expense ledger, expense editor, budget
+    settlement/   UPI pay button and UPI QR upload
+    route/        Route editor, route map, stop suggestions
+    recap/        Shareable recap controls
+    ui/           Small shared pieces
+  lib/
+    money/        Integer money, settlement solver, budgets, UPI links
+    trip/         Trip types, form parsers, operation handlers, recap math
+    route/        Geocoding, stop photos, suggestions
+    server/       Supabase access and trip session (server-only)
+supabase/         Database migrations (apply in filename order)
+test/
+  unit/           Unit tests (pnpm test)
+  rpc/            Database RPC tests (pnpm test:rpc)
+e2e/              Playwright browser tests (run against a deployment)
+demo/             Read-only demo-trip snapshot served at /demo
+scripts/          Build and verification helpers
+docs/             Documentation assets: README screenshots
 ```
 
-Everything money-related runs twice, in `lib/` (TypeScript) and in `supabase/` (SQL), and `test/` compares the two.
+Everything money-related runs twice, in `src/lib/` (TypeScript) and in `supabase/` (SQL), and `test/` compares the two.
 
 ## Tech stack
 
@@ -97,12 +110,12 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 
 ## Engineering and code quality
 
-- **Strict TypeScript everywhere**: no `any`, no non-null assertions on unchecked data; database rows are parsed into typed `TripState` trees in `lib/trip-types.ts`.
-- **One write door**: every mutation is a server action in `app/actions.ts` that validates its input, calls a Postgres RPC, and returns a typed `Outcome` - it never throws across the wire. The client (`components/trip-write.tsx`) serializes writes and renders conflicts as refreshes.
+- **Strict TypeScript everywhere**: no `any`, no non-null assertions on unchecked data; database rows are parsed into typed `TripState` trees in `src/lib/trip/trip-types.ts`.
+- **One write door**: every mutation is a server action in `src/app/actions.ts` that validates its input, calls a Postgres RPC, and returns a typed `Outcome` - it never throws across the wire. The client (`src/components/trip/trip-write.tsx`) serializes writes and renders conflicts as refreshes.
 - **Optimistic concurrency**: route and expense edits carry an expected version; a stale write is rejected in SQL (`PT409`) and the UI re-reads instead of losing either person's change.
-- **Integer money only**: all amounts are paise (minor units) end to end, in TypeScript and in SQL, with the same logic implemented twice and compared by tests (`lib/money.ts` against `supabase/`).
+- **Integer money only**: all amounts are paise (minor units) end to end, in TypeScript and in SQL, with the same logic implemented twice and compared by tests (`src/lib/money/money.ts` against `supabase/`).
 - **Session security**: 256-bit session tokens stored hashed, httpOnly + SameSite cookies, same-origin checks on mutations, service-role keys never reach the browser, and the shareable recap is a frozen projection with no member IDs.
-- **Small documented modules**: every file in `lib/` and `components/` opens with its contract; exported helpers carry JSDoc.
+- **Small documented modules**: every file in `src/lib/` and `src/components/` opens with its contract; exported helpers carry JSDoc.
 - **Three test layers**: unit tests (`pnpm test`), database RPC tests against a real Postgres (`pnpm test:rpc`), and Playwright end-to-end tests against a deployment (`e2e/`).
 - **App typecheck**: `pnpm typecheck` generates the Next.js declarations before checking the app, so it works from a fresh checkout.
 - **Lint-clean**: `pnpm lint` (ESLint with the Next.js core-web-vitals and TypeScript rules) reports zero errors and zero warnings.
@@ -232,7 +245,7 @@ Open `http://localhost:3000`. Run `pnpm build` followed by `pnpm start` for a pr
 | `SUPABASE_SECRET_KEY` | Server-only Supabase credential with service-role access. |
 | `DEMO_SNAPSHOT_PATH` | Optional server-side path to a snapshot. Defaults to `demo/demo-snapshot.json`. Relative paths resolve from the app directory. Supply the file at build time. |
 
-The App Router renders live state through `get_trip_state`. Browser forms send same-origin POSTs to Next.js Server Actions, which call the public-schema RPCs through `lib/supabase-admin.ts`. A reverse proxy must preserve the browser-visible `Host` and provide the original request protocol. The session cookie is HTTP-only, SameSite=Lax, and Secure in production. It identifies one membership, which the server verifies against the token digest. The returned roster determines what controls appear, and Postgres enforces permissions. Switch trip clears the cookie. Leave trip records the departure through the RPC before clearing it.
+The App Router renders live state through `get_trip_state`. Browser forms send same-origin POSTs to Next.js Server Actions, which call the public-schema RPCs through `src/lib/server/supabase-admin.ts`. A reverse proxy must preserve the browser-visible `Host` and provide the original request protocol. The session cookie is HTTP-only, SameSite=Lax, and Secure in production. It identifies one membership, which the server verifies against the token digest. The returned roster determines what controls appear, and Postgres enforces permissions. Switch trip clears the cookie. Leave trip records the departure through the RPC before clearing it.
 
 Migration 04 grants the two-argument `join_trip` wrapper to the service role. If PostgREST denies the explicit clock and UUID overload or cannot find it, the adapter calls the granted wrapper and Postgres supplies both values.
 
