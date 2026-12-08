@@ -7,12 +7,13 @@
   },
   "packageManager": "pnpm@10.18.3",
   "scripts": {
-    "test": "tsc -p tsconfig.json && node --test .test-build/test/money.test.js .test-build/test/budget.test.js .test-build/test/upi.test.js .test-build/test/recap.test.js .test-build/test/geo.test.js .test-build/test/suggestions.test.js",
+    "test": "tsc -p tsconfig.json && node --test .test-build/test/money.test.js .test-build/test/budget.test.js .test-build/test/upi.test.js .test-build/test/recap.test.js .test-build/test/geo.test.js .test-build/test/suggestions.test.js .test-build/test/trip-forms.test.js",
     "test:rpc": "tsc -p tsconfig.json && node --test .test-build/test/rpc.test.js",
     "dev": "next dev",
     "build": "node scripts/verify-demo.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
+    "typecheck": "next typegen && tsc -p tsconfig.app.json --noEmit",
     "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "devDependencies": {
