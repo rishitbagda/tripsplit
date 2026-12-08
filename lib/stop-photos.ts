@@ -1,9 +1,9 @@
-import delhi from "../design/v4/delhi.jpg";
-import jaipur from "../design/v4/jaipur.jpg";
-import ajmer from "../design/v4/ajmer.jpg";
-import pushkar from "../design/v4/pushkar.jpg";
-import udaipur from "../design/v4/udaipur.jpg";
-import amber from "../design/v4/amber.jpg";
+import delhi from "../assets/stop-photos/delhi.jpg";
+import jaipur from "../assets/stop-photos/jaipur.jpg";
+import ajmer from "../assets/stop-photos/ajmer.jpg";
+import pushkar from "../assets/stop-photos/pushkar.jpg";
+import udaipur from "../assets/stop-photos/udaipur.jpg";
+import amber from "../assets/stop-photos/amber.jpg";
 
 export { udaipur };
 

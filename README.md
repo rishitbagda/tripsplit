@@ -73,6 +73,24 @@ Every must-have requirement (PS sections 4.1-4.7) and every listed edge case, ma
 
 **Two people editing at once.** Expenses and the route carry a version number. A stale edit is rejected with a clear message instead of overwriting newer data. Creating an expense is idempotent, so a retried request cannot double-add.
 
+
+## Repository structure
+
+```
+app/            Next.js routes, server actions and API handlers (App Router)
+assets/         Images imported by the app (stop photos)
+components/     React components for the trip UI (expenses, route, members, analysis, UPI, recap)
+demo/           Read-only demo-trip snapshot served at /demo
+docs/           Documentation assets: README screenshots and staged verification captures
+e2e/            Playwright browser tests (run against a deployment)
+lib/            Shared logic: money, settlement, budgets, geo, Supabase access
+scripts/        Build and verification helpers
+supabase/       Database migrations (apply in filename order)
+test/           Unit and database (RPC) tests
+```
+
+Everything money-related runs twice, in `lib/` (TypeScript) and in `supabase/` (SQL), and `test/` compares the two.
+
 ## Tech stack
 
 Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres (transactional RPCs), Tailwind CSS 4, Playwright and the Node test runner, deployed on Vercel. Members are identified by an HTTP-only, SameSite session cookie issued when they create or join a trip; there are no passwords.
