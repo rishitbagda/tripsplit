@@ -13,7 +13,7 @@ async function capture(page: Page, name: string, info: TestInfo) {
   await page.screenshot({ path: path.join(folder, `${name}.jpg`), fullPage: false, type: "jpeg", quality: 90, animations: "disabled", mask: [page.locator(".invite code")], maskColor: "#44321c" });
 }
 
-test("route map locates stops and draws the itinerary", async ({ page, baseURL }, info) => {
+test("route map locates stops and draws the itinerary", async ({ page }, info) => {
   await page.goto("/");
   const create = page.locator("form").filter({ has: page.getByRole("heading", { name: "Create a trip" }) });
   await create.getByLabel("Trip name").fill("Map Check Trip");

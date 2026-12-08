@@ -5,12 +5,6 @@ test("simultaneous writers: no lost expenses, safe same-expense edits, add racin
   test.setTimeout(240_000);
   const contexts: BrowserContext[] = [];
   const tab = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
-  const hydrated = async (p: Page, name: string) => {
-    await expect(async () => {
-      await tab(p, name).click();
-      await expect(p.getByRole("heading", { name: name === "Expenses" ? "Expense ledger" : name })).toBeVisible({ timeout: 2500 });
-    }).toPass({ timeout: 30_000 });
-  };
   async function join(code: string, name: string) {
     const ctx = await browser.newContext({ baseURL, viewport: page.viewportSize() ?? undefined });
     contexts.push(ctx);

@@ -13,6 +13,7 @@ function BudgetBar({ label, progress, currency }: { label: string; progress: Pro
   if (progress.limit === null) return null;
   const { state, spent, limit, basisPoints, over } = progress;
   const used = basisPoints > 10_000n ? 10_000n : basisPoints;
+  const percent = Number(used / 100n);
   const text = `${budgetMoney(spent, currency)} of ${budgetMoney(limit, currency)} spent`;
   return <div className="budget-row" data-state={state}>
     <div className="budget-line">
@@ -20,8 +21,8 @@ function BudgetBar({ label, progress, currency }: { label: string; progress: Pro
       <span className="amount">{text}</span>
     </div>
     <div className="budget-track" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100}
-      aria-valuenow={Number(used / 100n)} aria-valuetext={text}>
-      <span style={{ width: `${Number(used / 100n)}.${String(used % 100n).padStart(2, "0")}%` }} />
+      aria-valuenow={percent} aria-valuetext={text}>
+      <span style={{ width: `${percent}.${String(used % 100n).padStart(2, "0")}%` }} />
     </div>
     {state === "near" && <small className="budget-warning">Nearing the budget</small>}
     {state === "over" && <small className="budget-warning">Over budget by {budgetMoney(over, currency)}</small>}

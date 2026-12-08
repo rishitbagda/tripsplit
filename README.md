@@ -104,6 +104,7 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - **Session security**: 256-bit session tokens stored hashed, httpOnly + SameSite cookies, same-origin checks on mutations, service-role keys never reach the browser, and the shareable recap is a frozen projection with no member IDs.
 - **Small documented modules**: every file in `lib/` and `components/` opens with its contract; exported helpers carry JSDoc.
 - **Three test layers**: unit tests (`pnpm test`), database RPC tests against a real Postgres (`pnpm test:rpc`), and Playwright end-to-end tests against a deployment (`e2e/`).
+- **Lint-clean**: `pnpm lint` (ESLint with the Next.js core-web-vitals and TypeScript rules) reports zero errors and zero warnings.
 
 ## Extra features beyond the brief
 
