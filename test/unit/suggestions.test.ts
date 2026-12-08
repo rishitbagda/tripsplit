@@ -53,3 +53,27 @@ test("parseSuggestionCard splits the three sections", () => {
 test("the daily cap is far below the free-tier allowance", () => {
   assert.ok(SUGGESTION_DAILY_CAP <= 50);
 });
+
+test("parseGeminiText rejects malformed candidates and answer parts", () => {
+  assert.equal(parseGeminiText({ candidates: [null] }), null);
+  for (const part of [null, { text: "" }, { text: 12 }, { text: "answer", thought: "false" }]) {
+    assert.equal(parseGeminiText({ candidates: [{ content: { parts: [part] } }] }), null);
+  }
+});
+
+test("parseSuggestionCard rejects malformed input and blank sections", () => {
+  for (const text of [
+    [null],
+    "",
+    "See:\nEat: Kachori\nTip: Go early.",
+    "See: Fort\nEat: , \nTip: Go early.",
+    "See: Fort\nEat: Kachori\nTip: ",
+  ]) {
+    assert.equal(parseSuggestionCard(text), null);
+  }
+  assert.deepEqual(parseSuggestionCard("See: Fort\r\nEat: Kachori\r\nTip: Go early."), {
+    see: ["Fort"],
+    eat: ["Kachori"],
+    tip: "Go early.",
+  });
+});

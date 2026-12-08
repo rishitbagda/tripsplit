@@ -46,3 +46,11 @@ test("parseNominatim reads the first result and rejects junk", () => {
   assert.equal(parseNominatim([{ lat: "abc", lon: "75.7" }]), null);
   assert.equal(parseNominatim({}), null);
 });
+
+test("parseNominatim rejects missing and blank coordinates without losing zero", () => {
+  assert.equal(parseNominatim([null]), null);
+  assert.equal(parseNominatim([{ lat: "", lon: "75.7" }]), null);
+  assert.equal(parseNominatim([{ lat: "26.9", lon: " " }]), null);
+  assert.equal(parseNominatim([{ lat: null, lon: "75.7" }]), null);
+  assert.deepEqual(parseNominatim([{ lat: 0, lon: "0" }]), { lat: 0, lon: 0 });
+});
