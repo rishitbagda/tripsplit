@@ -502,3 +502,10 @@ td, thead th:not(:first-child) { text-align: right; }
 .map-canvas .leaflet-control-attribution { background: #000a; color: #9d8f78; font-size: .6rem; }
 .map-canvas .leaflet-control-attribution a { color: #cbb99b; }
 @media (max-width: 720px) { .map-canvas { height: 240px; } }
+
+/* Stop suggestions */
+.stop-suggestions { margin-top: .35rem; }
+.stop-suggestions .link-like { background: none; border: none; padding: 0; color: var(--amber); text-decoration: underline; text-underline-offset: 3px; font-size: .85rem; cursor: pointer; }
+.suggestion-card { margin-top: .45rem; padding: .6rem .8rem; border: 1px solid #e8a33d33; border-radius: 10px; background: #00000026; font-size: .85rem; }
+.suggestion-card p { margin: .2rem 0; }
+.suggestion-card strong { color: var(--amber); font-weight: 600; }

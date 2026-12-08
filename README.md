@@ -64,6 +64,7 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - Download the shareable recap as a PDF from the recap page (browser print to PDF, no extra service). The recap includes a spend history of every expense with payer, category and split.
 - Multi-city routes: add cities on the way when creating a trip; they become ordered journey stops and the header shows the full route (no database change).
 - Route map on OpenStreetMap tiles, with per-browser geocode caching and a graceful fallback (no API key needed).
+- Per-stop travel suggestions ("Around <stop>") from Gemini: cached server-side so each place is looked up at most once, capped at 40 live lookups a day, pre-generated for the demo stops, and hidden with a plain note when unavailable. Suggestions never touch money or trip data.
 - Idempotent writes, optimistic version conflicts and server-side session checks.
 
 ## Open-source libraries declared
@@ -104,6 +105,7 @@ pnpm dev                     # http://localhost:3000
 | `SUPABASE_SECRET_KEY` | Server-only key. Keep it out of the browser and out of git. |
 | `DATABASE_URL` | Only for `pnpm test:rpc`. |
 | `DEMO_SNAPSHOT_PATH` | Optional path to the demo snapshot. Defaults to `demo/demo-snapshot.json`. |
+| `GEMINI_API_KEY` | Optional. Enables live per-stop travel suggestions. Server-side only; without it the cards show a plain unavailable note. |
 
 The sections below are the technical notes for the database layer, tests and browser verification.
 

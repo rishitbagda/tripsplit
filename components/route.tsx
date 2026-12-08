@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { stopPhoto } from "../lib/stop-photos";
 import { RouteMap } from "./route-map";
+import { StopSuggestions } from "./stop-suggestions";
 import { legModes, type Stop, type TripState } from "../lib/trip-types";
 import { useTripWritePending, WriteForm, type Report } from "./trip-write";
 
@@ -71,6 +72,7 @@ export function Route({ state, report, editable, selectStop }: {
             {stop.planned_arrival && <p>Arrival · {scheduleLabel.format(new Date(stop.planned_arrival))} UTC</p>}
             {stop.planned_departure && <p>Departure · {scheduleLabel.format(new Date(stop.planned_departure))} UTC</p>}
             {stop.notes && <p>{stop.notes}</p>}
+            <StopSuggestions name={stop.name} />
             {editable && <div className="actions">
               <button disabled={pending} onClick={() => setEditor({ stop, version })}>Edit stop</button>
               {index > 0 && <WriteForm operation={{ kind: "reorder", ids: reorder(index, -1), version }} report={report}>
