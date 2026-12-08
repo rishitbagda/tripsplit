@@ -9,11 +9,11 @@ Plan a multi-stop group trip, share it with friends, track who paid for what, an
 ## Features
 
 **Trip and group**
-- Create a trip with name, origin, destination, dates and base currency.
+- Create a trip with name, origin, destination, optional cities on the way, dates and base currency.
 - Invite by shareable link or a 12-character join code. Anyone can join an ongoing trip; the join date is recorded.
 - Members can be marked as left from a date, or leave themselves, and are not charged for later expenses.
 - Two roles: Admin (members, roles, settings, closing the trip) and Member.
-- Everyone sees the same data. Sync is refresh-based: pages re-read the trip after every change and when the tab regains focus.
+- Everyone sees the same data. Sync is refresh-based, not push: pages re-read the trip after every change and when the tab regains focus, and closed trips, Analysis and Members also refresh every 20 seconds while visible (never during a save or while typing).
 
 **Route**
 - Origin, destination and any number of stops. Add, edit, remove and reorder stops at any time, including in the middle of a planned route.
