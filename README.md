@@ -80,6 +80,7 @@ Next.js, React, Tailwind CSS, Supabase client libraries, `jsqr` (reads UPI QR im
 | ![Add expense](docs/screenshots/desktop-stage-4-expense-exact.jpg) | ![Add expense](docs/screenshots/mobile-stage-4-expense-exact.jpg) |
 | ![Budget](docs/screenshots/desktop-10-budget.jpg) | ![Budget](docs/screenshots/mobile-10-budget.jpg) |
 | ![Route map](docs/screenshots/desktop-12-route-map.jpg) | ![Route map](docs/screenshots/mobile-12-route-map.jpg) |
+| ![Stop suggestions](docs/screenshots/desktop-13-suggestions.jpg) | ![Stop suggestions](docs/screenshots/mobile-13-suggestions.jpg) |
 | ![Analysis](docs/screenshots/desktop-08-trip-analysis.jpg) | ![Analysis](docs/screenshots/mobile-08-trip-analysis.jpg) |
 | ![Public recap](docs/screenshots/desktop-11-recap.png) | ![Public recap](docs/screenshots/mobile-11-recap.png) |
 
