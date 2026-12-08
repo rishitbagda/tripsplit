@@ -13,8 +13,6 @@
     "build": "node scripts/verify-demo.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc -p tsconfig.app.json --noEmit",
     "e2e": "playwright test -c e2e/playwright.config.ts"
   },
@@ -29,7 +27,6 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.29",
-    "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
     "typescript": "5.9.3"
   },
