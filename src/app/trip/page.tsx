@@ -19,7 +19,7 @@ export default async function TripPage() {
   if (!session) redirect((await cookies()).has(sessionCookie) ? "/session/reset" : "/");
 
   try {
-    // Start every read at once so the page costs one database round trip instead of two.
+    // Load optional features alongside trip state. Recap sharing depends on the member role.
     const extras = Promise.all([
       paymentRpc<SettlementPayment[]>("list_settlement_payments", session)
         .then((rows) => (Array.isArray(rows) ? rows : undefined))
@@ -27,7 +27,6 @@ export default async function TripPage() {
       upiRpc<Record<string, string>>("list_member_upi", session).catch(() => undefined),
       budgetRpc<TripBudget | null>("get_trip_budget", session).catch(() => undefined),
     ]);
-    extras.catch(() => undefined);
     const state = await authenticatedState(session);
     const actor = state.members.find(({ id }) => id === session.member_id);
     const share =

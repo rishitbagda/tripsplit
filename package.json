@@ -7,7 +7,7 @@
   },
   "packageManager": "pnpm@10.18.3",
   "scripts": {
-    "test": "tsc -p tsconfig.json && node --test .test-build/test/unit/money.test.js .test-build/test/unit/budget.test.js .test-build/test/unit/upi.test.js .test-build/test/unit/recap.test.js .test-build/test/unit/geo.test.js .test-build/test/unit/suggestions.test.js .test-build/test/unit/trip-forms.test.js",
+    "test": "tsc -p tsconfig.json && node scripts/test-unit.mjs",
     "test:rpc": "tsc -p tsconfig.json && node --test .test-build/test/rpc/rpc.test.js",
     "dev": "next dev",
     "build": "node scripts/verify-demo.mjs && next build",

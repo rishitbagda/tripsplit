@@ -110,13 +110,13 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 
 ## Engineering and code quality
 
-- **Strict TypeScript everywhere**: no `any`, no non-null assertions on unchecked data; database rows are parsed into typed `TripState` trees in `src/lib/trip/trip-types.ts`.
-- **One write door**: every mutation is a server action in `src/app/actions.ts` that validates its input, calls a Postgres RPC, and returns a typed `Outcome` - it never throws across the wire. The client (`src/components/trip/trip-write.tsx`) serializes writes and renders conflicts as refreshes.
+- **Strict TypeScript**: `src/lib/trip/trip-types.ts` describes the trip payload. The server-only Supabase adapter casts RPC results to their expected TypeScript types.
+- **Trip mutations**: `src/app/actions.ts` checks the request origin and returns typed outcomes for trip writes. The client (`src/components/trip/trip-write.tsx`) serializes those writes and refreshes on conflicts. Recap sharing uses a separate server action in `src/app/recap-share-actions.ts`.
 - **Optimistic concurrency**: route and expense edits carry an expected version; a stale write is rejected in SQL (`PT409`) and the UI re-reads instead of losing either person's change.
 - **Integer money only**: all amounts are paise (minor units) end to end, in TypeScript and in SQL, with the same logic implemented twice and compared by tests (`src/lib/money/money.ts` against `supabase/`).
 - **Session security**: 256-bit session tokens stored hashed, httpOnly + SameSite cookies, same-origin checks on mutations, service-role keys never reach the browser, and the shareable recap is a frozen projection with no member IDs.
 - **Small documented modules**: every file in `src/lib/` and `src/components/` opens with its contract; exported helpers carry JSDoc.
-- **Three test layers**: unit tests (`pnpm test`), database RPC tests against a real Postgres (`pnpm test:rpc`), and Playwright end-to-end tests against a deployment (`e2e/`).
+- **Three test layers**: unit tests discovered from `test/unit/*.test.ts` (`pnpm test`), database RPC tests against a real Postgres (`pnpm test:rpc`), and Playwright end-to-end tests against a deployment (`e2e/`).
 - **App typecheck**: `pnpm typecheck` generates the Next.js declarations before checking the app, so it works from a fresh checkout.
 - **Lint-clean**: `pnpm lint` (ESLint with the Next.js core-web-vitals and TypeScript rules) reports zero errors and zero warnings.
 
