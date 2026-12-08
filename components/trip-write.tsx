@@ -78,6 +78,7 @@ export function useTripWrite(report: Report) {
       }
       return result;
     } catch {
+      // Transport failures are retryable, so callers can reuse the same request ID.
       setError("Connection interrupted. Try again.");
       return { ok: false, retryable: true } as const;
     } finally {

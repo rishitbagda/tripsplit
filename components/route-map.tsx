@@ -24,13 +24,41 @@ async function lookupStop(name: string): Promise<Coords | null> {
     ));
     return hit;
   } catch {
+    // Skip an unresolved stop so the other route points can still render.
     return null;
   }
 }
 
+type RoutePoints = ReturnType<typeof buildRoutePoints<Stop>>;
+
+function drawRouteMap(L: typeof import("leaflet"), container: HTMLDivElement, points: RoutePoints) {
+  const instance = L.map(container, { scrollWheelZoom: false, attributionControl: true });
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(instance);
+  const latLngs = points.map(({ point }) => point);
+  points.forEach(({ stop, point }, index) => {
+    L.circleMarker(point, {
+      radius: 9,
+      color: index === 0 ? "#7bd88a" : "#e8a33d",
+      weight: 2,
+      fillColor: "#1c1712",
+      fillOpacity: 0.9,
+    }).addTo(instance).bindTooltip(`${index + 1}. ${stop.name}`, { permanent: true, direction: "top", offset: [0, -10] });
+  });
+  if (latLngs.length > 1) {
+    L.polyline(latLngs, { color: "#e8a33d", weight: 3, dashArray: "6 8" }).addTo(instance);
+    instance.fitBounds(L.latLngBounds(latLngs).pad(0.25));
+  } else {
+    instance.setView(latLngs[0], 10);
+  }
+  return instance;
+}
+
 export function RouteMap({ stops }: { stops: Stop[] }) {
   const [status, setStatus] = useState<Status>("loading");
-  const [points, setPoints] = useState<ReturnType<typeof buildRoutePoints<Stop>>>([]);
+  const [points, setPoints] = useState<RoutePoints>([]);
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
 
@@ -60,28 +88,7 @@ export function RouteMap({ stops }: { stops: Stop[] }) {
     (async () => {
       const L = await import("leaflet");
       if (disposed || !container.current || map.current) return;
-      const instance = L.map(container.current, { scrollWheelZoom: false, attributionControl: true });
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 18,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }).addTo(instance);
-      const latLngs = points.map(({ point }) => point);
-      points.forEach(({ stop, point }, index) => {
-        L.circleMarker(point, {
-          radius: 9,
-          color: index === 0 ? "#7bd88a" : "#e8a33d",
-          weight: 2,
-          fillColor: "#1c1712",
-          fillOpacity: 0.9,
-        }).addTo(instance).bindTooltip(`${index + 1}. ${stop.name}`, { permanent: true, direction: "top", offset: [0, -10] });
-      });
-      if (latLngs.length > 1) {
-        L.polyline(latLngs, { color: "#e8a33d", weight: 3, dashArray: "6 8" }).addTo(instance);
-        instance.fitBounds(L.latLngBounds(latLngs).pad(0.25));
-      } else {
-        instance.setView(latLngs[0], 10);
-      }
-      map.current = instance;
+      map.current = drawRouteMap(L, container.current, points);
     })();
     return () => { disposed = true; };
   }, [status, points]);

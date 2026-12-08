@@ -8,7 +8,7 @@
  * refresh rather than an error.
  */
 
-import { authenticatedState, createMembership, joinMembership, tripRpc, TripServiceError } from "../lib/supabase-admin";
+import { authenticatedState, createMembership, joinMembership, tripRpc, TripServiceError, type Session } from "../lib/supabase-admin";
 import { assertSameOrigin, getSession, setSession } from "../lib/trip-session";
 import { FormError, parseTripDates, requireFormText } from "../lib/trip-forms";
 import { runTripOperation, type TripOperation } from "../lib/trip-operations";
@@ -22,7 +22,7 @@ const MAX_INITIAL_ROUTE_STOPS = 8;
 /** Longest accepted stop or city name. */
 const MAX_STOP_NAME_LENGTH = 80;
 
-function outcome(error: unknown): Failure {
+function toActionFailure(error: unknown): Failure {
   if (error instanceof FormError) return { ok: false, message: error.message };
   if (error instanceof TripServiceError) {
     const conflict = error.code === "PT409" && /^(Route|Expense) version conflict$/.test(error.message);
@@ -35,6 +35,17 @@ function outcome(error: unknown): Failure {
     };
   }
   return { ok: false, message: "The request could not be completed.", retryable: true };
+}
+
+async function seedInitialRoute(session: Session, names: string[]) {
+  for (const [position, name] of names.entries()) {
+    try {
+      await tripRpc("add_stop", session, { name, position, expected_route_version: position + 1 });
+    } catch {
+      // Leave the partial route editable and stop before the next versioned write.
+      break;
+    }
+  }
 }
 
 export async function enterTrip(kind: "create" | "join", form: FormData): Promise<Outcome> {
@@ -54,18 +65,7 @@ export async function enterTrip(kind: "create" | "join", form: FormData): Promis
         base_currency: "INR",
         admin_name: requireFormText(form, "admin_name"),
       });
-      if (via.length) {
-        // Best effort: a multi-city route seeds the journey stops in order. The trip exists either way
-        // and the Route tab can fix any stop that could not be saved.
-        const names = [origin, ...via, destination];
-        for (let index = 0; index < names.length; index += 1) {
-          try {
-            await tripRpc("add_stop", session, { name: names[index], position: index, expected_route_version: index + 1 });
-          } catch {
-            break;
-          }
-        }
-      }
+      if (via.length) await seedInitialRoute(session, [origin, ...via, destination]);
       await setSession(session);
     } else if (kind === "join") {
       const code = requireFormText(form, "join_code").toUpperCase();
@@ -76,7 +76,7 @@ export async function enterTrip(kind: "create" | "join", form: FormData): Promis
     }
     return { ok: true };
   } catch (error) {
-    return outcome(error);
+    return toActionFailure(error);
   }
 }
 
@@ -93,7 +93,7 @@ export async function writeTrip(operation: TripOperation | { kind: "switch" }, f
     return { ok: true };
   } catch (error) {
     if (error instanceof TripServiceError && error.code === "PT401") await setSession(null);
-    return outcome(error);
+    return toActionFailure(error);
   }
 }
 
@@ -105,7 +105,7 @@ export async function suggestParticipants(expense_date: string): Promise<{ ids: 
     if (!session) throw new TripServiceError("PT401", "Invalid trip session");
     return { ids: await tripRpc<string[]>("suggest_participants", session, { expense_date }) };
   } catch (error) {
-    return { message: outcome(error).message };
+    return { message: toActionFailure(error).message };
   }
 }
 

@@ -51,6 +51,7 @@ export function TripShell({ state, memberId, today, payments, memberUpi, recapTo
       await navigator.clipboard.writeText(new URL(invite, window.location.origin).href);
       setCopyLabel("Link copied");
     } catch {
+      // The visible invite link can still be copied manually.
       setCopyLabel("Copy from the invite link");
     }
   }

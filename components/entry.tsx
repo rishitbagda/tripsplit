@@ -26,6 +26,7 @@ function EntryForm({ create = false, code = "" }: { create?: boolean; code?: str
       }
       setMessage(result.message);
     } catch {
+      // Keep the entry form available when the request loses its connection.
       setMessage("Connection interrupted. Try again.");
     } finally {
       setPending(false);
