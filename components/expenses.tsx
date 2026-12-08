@@ -1,6 +1,6 @@
 "use client";
 
-/** Expense ledger: quick add with equal or exact splits, per-person include lists, and the running trip ledger. */
+/** Expense ledger: day-grouped entries with splits, balances and the category summary; the editor lives in expense-form.tsx. */
 
 import { useEffect, useRef, useState } from "react";
 import { budgetSpend } from "../lib/budget";
