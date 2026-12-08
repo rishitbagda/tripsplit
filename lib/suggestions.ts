@@ -37,27 +37,41 @@ export function buildSuggestionPrompt(stop: string): string {
 // Pull the answer text out of a Gemini generateContent response, skipping
 // any thought parts. Returns null when the shape is not what we expect.
 export function parseGeminiText(data: unknown): string | null {
-  const candidates = (data as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] })
-    ?.candidates;
-  const parts = candidates?.[0]?.content?.parts;
-  if (!Array.isArray(parts)) return null;
-  const text = parts
-    .filter((part) => part.text && !part.thought)
-    .map((part) => part.text)
-    .join("\n")
-    .trim();
-  return text || null;
+  if (typeof data !== "object" || data === null || !("candidates" in data) || !Array.isArray(data.candidates)) {
+    return null;
+  }
+  const candidate: unknown = data.candidates[0];
+  if (typeof candidate !== "object" || candidate === null || !("content" in candidate)) return null;
+  const { content } = candidate;
+  if (typeof content !== "object" || content === null || !("parts" in content) || !Array.isArray(content.parts)) {
+    return null;
+  }
+
+  const parts: unknown[] = content.parts;
+  const answer: string[] = [];
+  for (const part of parts) {
+    if (typeof part !== "object" || part === null || Array.isArray(part)) return null;
+    if ("thought" in part && typeof part.thought !== "boolean") return null;
+    if (!("text" in part)) continue;
+    if (typeof part.text !== "string") return null;
+    if (part.text && !("thought" in part && part.thought)) answer.push(part.text);
+  }
+  return answer.join("\n").trim() || null;
 }
 
-export function parseSuggestionCard(text: string): SuggestionCard | null {
-  const see = /^See:\s*(.+)$/m.exec(text)?.[1];
-  const eat = /^Eat:\s*(.+)$/m.exec(text)?.[1];
-  const tip = /^Tip:\s*(.+)$/m.exec(text)?.[1];
+export function parseSuggestionCard(text: unknown): SuggestionCard | null {
+  if (typeof text !== "string") return null;
+  const see = /^See:([^\r\n]*)$/m.exec(text)?.[1];
+  const eat = /^Eat:([^\r\n]*)$/m.exec(text)?.[1];
+  const tip = /^Tip:([^\r\n]*)$/m.exec(text)?.[1].trim();
   if (!see || !eat || !tip) return null;
+
   const list = (value: string) =>
     value
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
-  return { see: list(see), eat: list(eat), tip: tip.trim() };
+  const places = list(see);
+  const food = list(eat);
+  return places.length && food.length ? { see: places, eat: food, tip } : null;
 }

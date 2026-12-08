@@ -45,10 +45,17 @@ export function nominatimUrl(name: string): string {
   return `https://nominatim.openstreetmap.org/search?q=${q}&format=jsonv2&limit=1`;
 }
 
+function readCoordinate(value: unknown): number | null {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
+  const coordinate = Number(value);
+  return Number.isFinite(coordinate) ? coordinate : null;
+}
+
 export function parseNominatim(body: unknown): Coords | null {
-  if (!Array.isArray(body) || !body.length) return null;
-  const first = body[0] as { lat?: string; lon?: string };
-  const lat = Number(first.lat);
-  const lon = Number(first.lon);
-  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+  if (!Array.isArray(body)) return null;
+  const first: unknown = body[0];
+  if (typeof first !== "object" || first === null || !("lat" in first) || !("lon" in first)) return null;
+  const lat = readCoordinate(first.lat);
+  const lon = readCoordinate(first.lon);
+  return lat !== null && lon !== null ? { lat, lon } : null;
 }
