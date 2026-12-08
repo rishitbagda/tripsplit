@@ -281,3 +281,4 @@ An active admin can set, edit or clear a total budget and optional category limi
 After closing a trip, an active admin can enable **Share trip recap** in Analysis and copy the public, read-only link. Sharing is off by default. The recap shows the trip name, route, dates, base currency, total, expense and traveller counts, traveller display names, spending highlights, and the stored settlement plan.
 
 The recap never exposes UPI IDs or QR data, session tokens, invite codes, member IDs, emails, payment history, or budgets. Anyone with the link can open it without signing in. Use **Turn off sharing** to revoke access or **Regenerate link** to replace the URL and invalidate the old one.
+
