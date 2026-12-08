@@ -75,9 +75,15 @@ export function parseStopForm(form: FormData) {
     if (!Number.isFinite(date.getTime())) throw new FormError("Enter a valid stop schedule.");
     return date.toISOString();
   }
+  const name = requireFormText(form, "name");
+  const positionText = readFormText(form, "position");
+  const position = Number(positionText);
+  if (!/^\d+$/.test(positionText) || !Number.isSafeInteger(position)) {
+    throw new FormError("Enter a nonnegative integer stop position.");
+  }
   return {
-    name: requireFormText(form, "name"),
-    position: Number(readFormText(form, "position")),
+    name,
+    position,
     planned_arrival: schedule("planned_arrival"),
     planned_departure: schedule("planned_departure"),
     stay_duration: readFormText(form, "stay_duration") || null,
@@ -123,4 +129,15 @@ export function parseLegMode(form: FormData) {
   const mode = legModes.find((item) => item === readFormText(form, "mode"));
   if (!mode) throw new FormError("Select a valid travel mode.");
   return mode;
+}
+
+export function parseRecapShareOperation(operation: unknown) {
+  switch (operation) {
+    case "enable":
+      return "enable_recap_share";
+    case "disable":
+      return "disable_recap_share";
+    default:
+      throw new FormError("Unknown recap share action.");
+  }
 }

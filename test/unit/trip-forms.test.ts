@@ -7,6 +7,7 @@ import {
   parseLegMode,
   parseMemberRole,
   parsePaymentForm,
+  parseRecapShareOperation,
   parseStopForm,
   parseTripDates,
   parseUpiId,
@@ -71,7 +72,10 @@ test("stop forms normalize schedules and reject invalid input", () => {
     stay_duration: null,
     notes: null,
   });
-  assert.throws(() => parseStopForm(formWith({ name: "Delhi", planned_departure: "later" })), /valid stop schedule/);
+  assert.throws(
+    () => parseStopForm(formWith({ name: "Delhi", position: "0", planned_departure: "later" })),
+    /valid stop schedule/,
+  );
 });
 
 test("payment forms preserve the request ID and reject invalid amounts", () => {
@@ -103,4 +107,21 @@ test("member and route forms accept the supported choices and an empty UPI ID", 
   assert.throws(() => parseMemberRole(formWith({ role: "owner" })), FormError);
   assert.throws(() => parseLegMode(formWith({ mode: "rocket" })), FormError);
   assert.throws(() => parseUpiId(formWith({ upi_id: "foo" })), FormError);
+});
+
+test("stop positions reject invalid inputs and accept zero", () => {
+  const fields = { name: "Delhi" };
+  assert.equal(parseStopForm(formWith({ ...fields, position: "0" })).position, 0);
+  for (const position of ["", " ", "NaN", "1.5", "-1", "9007199254740992"]) {
+    assert.throws(() => parseStopForm(formWith({ ...fields, position })), FormError);
+  }
+  assert.throws(() => parseStopForm(formWith(fields)), FormError);
+});
+
+test("recap share operations map only enable and disable to an RPC", () => {
+  assert.equal(parseRecapShareOperation("enable"), "enable_recap_share");
+  assert.equal(parseRecapShareOperation("disable"), "disable_recap_share");
+  for (const invalid of ["", "rotate", null, undefined, 0, ["enable"]]) {
+    assert.throws(() => parseRecapShareOperation(invalid), FormError);
+  }
 });
