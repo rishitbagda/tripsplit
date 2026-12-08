@@ -15,6 +15,7 @@ export { udaipur };
 
 const photos = { delhi, jaipur, ajmer, pushkar, udaipur, amber };
 
+/** Bundled photo for a stop name, or undefined when the stop has none. */
 export function stopPhoto(name: string | null | undefined) {
   const match = name?.toLowerCase().match(/\b(delhi|jaipur|ajmer|pushkar|udaipur|amber)\b/);
   return match ? photos[match[1] as keyof typeof photos].src : undefined;

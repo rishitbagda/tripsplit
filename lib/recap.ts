@@ -39,6 +39,7 @@ export function topRecapHighlight<T extends Highlight & { id?: string }>(entries
   }, null);
 }
 
+/** Whole-percent share of one category in the total, rounded half-up. Exact bigint math. */
 export function categorySharePercent(paise: number, totalPaise: number): bigint {
   if (totalPaise === 0) return 0n;
   const total = BigInt(totalPaise);

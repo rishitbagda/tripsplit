@@ -62,22 +62,27 @@ async function rpc<T>(name: RecapShareRpc | "get_recap_by_token" | TripRpc | Pay
   return data as T;
 }
 
+/** Call a trip-domain RPC as this session's member. */
 export function tripRpc<T = unknown>(name: TripRpc, session: Session, args: Record<string, unknown> = {}) {
   return rpc<T>(name, { ...args, trip_id: session.trip_id, session_token: session.session_token });
 }
 
+/** Call a payment-domain RPC as this session's member. */
 export function paymentRpc<T = unknown>(name: PaymentRpc, session: Session, args: Record<string, unknown> = {}) {
   return rpc<T>(name, { ...args, p_trip_id: session.trip_id, p_session_token: session.session_token });
 }
 
+/** Call a budget-domain RPC as this session's member. */
 export function budgetRpc<T = unknown>(name: BudgetRpc, session: Session, args: Record<string, unknown> = {}) {
   return rpc<T>(name, { ...args, p_trip_id: session.trip_id, p_session_token: session.session_token });
 }
 
+/** Call a UPI-domain RPC as this session's member. */
 export function upiRpc<T = unknown>(name: UpiRpc, session: Session, args: Record<string, unknown> = {}) {
   return rpc<T>(name, { ...args, p_trip_id: session.trip_id, p_session_token: session.session_token });
 }
 
+/** Create a trip with its founding member and return their new session. */
 export async function createMembership(fields: {
   name: string; origin: string; destination: string; start_date: string; end_date: string;
   base_currency: string; admin_name: string;
@@ -88,6 +93,7 @@ export async function createMembership(fields: {
   return { trip_id: issued.trip_id, session_token: issued.session_token, member_id };
 }
 
+/** Join an existing trip by code and return the new member's session. */
 export async function joinMembership(join_code: string, display_name: string): Promise<Session> {
   // The join RPC returns the member and its token. Resolve the immutable invite code to the trip first.
   const { data, error, status } = await adminClient().from("trips").select("id")
@@ -109,6 +115,7 @@ export async function joinMembership(join_code: string, display_name: string): P
   return { trip_id: data.id, session_token: issued.session_token, member_id: issued.member_id };
 }
 
+/** Load the whole trip state tree for a session, with the session validated server-side. */
 export async function authenticatedState(session: Session) {
   const [state, member] = await Promise.all([
     tripRpc<TripState>("get_trip_state", session),
@@ -120,10 +127,12 @@ export async function authenticatedState(session: Session) {
   return state;
 }
 
+/** Enable or disable a trip's public recap link (admin only). */
 export function recapShareRpc(name: RecapShareRpc, session: Session) {
   return rpc<string | null>(name, { p_trip_id: session.trip_id, p_session_token: session.session_token });
 }
 
+/** Fetch a frozen recap by its share token; null for invalid or revoked tokens. */
 export function getRecapByToken(token: string) {
   return rpc<TripRecap | null>("get_recap_by_token", { p_token: token });
 }

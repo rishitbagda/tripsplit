@@ -10,10 +10,12 @@ import type { CookieOptions } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import type { Session } from "./supabase-admin";
 
+/** Name of the httpOnly cookie carrying the trip session. */
 export const sessionCookie = "tripsplit_session";
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const token = /^[\da-f]{64}$/i;
 
+/** Read and validate the trip session cookie, or null when absent/malformed. */
 export async function getSession(): Promise<Session | null> {
   try {
     const raw = (await cookies()).get(sessionCookie)?.value;
@@ -30,6 +32,7 @@ export async function getSession(): Promise<Session | null> {
   return null;
 }
 
+/** Write the trip session cookie; pass null to clear it. */
 export async function setSession(session: Session | null) {
   const options: CookieOptions = {
     httpOnly: true,
@@ -41,6 +44,7 @@ export async function setSession(session: Session | null) {
   (await cookies()).set(sessionCookie, session ? JSON.stringify(session) : "", options);
 }
 
+/** Reject mutations whose Origin header does not match this host (CSRF guard). */
 export async function assertSameOrigin() {
   const request = await headers();
   const origin = request.get("origin");
