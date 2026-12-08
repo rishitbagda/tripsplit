@@ -45,5 +45,18 @@ export default async function RecapPage({ params }: { params: Promise<{ token: s
         <li key={index}><span>{from} → {to}</span><strong>{format(paise)}</strong></li>
       )}</ul> : <p className="muted">No transfers needed.</p>}
     </section>
+    {!!recap.expenses?.length && <section className="recap-section recap-history">
+      <h2>Spend history</h2>
+      <p className="muted">Every expense in date order, with how it was split.</p>
+      <ol className="recap-expenses">{recap.expenses.map((expense, index) => <li key={index}>
+        <div className="recap-expense-main">
+          <span className="recap-expense-date">{dayLabel(expense.date)}</span>
+          <strong>{expense.title}</strong>
+          <span className="recap-category">{expense.category}</span>
+          <strong className="recap-expense-amount">{format(expense.amount_paise)}</strong>
+        </div>
+        <p className="muted">{expense.paid_by} paid · {expense.split_mode === "exact" ? "Exact split" : "Equal split"}: {expense.split.map(({ name, paise }) => `${name} ${format(paise)}`).join(", ")}</p>
+      </li>)}</ol>
+    </section>}
   </>;
 }

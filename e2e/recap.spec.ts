@@ -96,6 +96,9 @@ test("closed trip recap works without a session and can be revoked", async ({ pa
     await expect(publicPage.getByText("Delhi → Udaipur")).toBeVisible();
     await expect(publicPage.getByText("Riya → Aman")).toBeVisible();
     await expect(publicPage.getByText("100% of total", { exact: false })).toBeVisible();
+    await expect(publicPage.getByRole("heading", { name: "Spend history" })).toBeVisible();
+    await expect(publicPage.getByText("Courtyard stay")).toBeVisible();
+    await expect(publicPage.getByText("Aman paid · Equal split: Aman ₹800.00, Riya ₹800.00")).toBeVisible();
     const html = await response!.text();
     for (const forbidden of [upi, "upi://", "tripsplit_session", "session_token", "join_code", invite, invite.split("/").at(-1)!, sessionToken]) {
       expect(html).not.toContain(forbidden);

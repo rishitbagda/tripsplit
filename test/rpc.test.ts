@@ -599,7 +599,13 @@ test("recap sharing is admin-only and projects a revocable public snapshot", asy
     assert.equal(await status(), first);
     const spender = topRecapHighlight([{ name: "Riya", paise: 0 }, { name: "Aman", paise: 5000 }]);
     const publicRecap = await recap(first);
-    assert.deepEqual(publicRecap, {
+    const { expenses: history, ...recapWithoutHistory } = publicRecap!;
+    assert.equal(history?.length, 1);
+    assert.equal(history![0].title, "Private expense title");
+    assert.equal(history![0].paid_by, "Aman");
+    assert.equal(history![0].amount_paise, 5000);
+    assert.equal(history![0].split.reduce((sum, { paise }) => sum + paise, 0), 5000);
+    assert.deepEqual(recapWithoutHistory, {
       name: "Recap RPC", route: ["Delhi", "Jaipur"], start_date: null, end_date: null,
       base_currency: "INR", total_paise: 5000, expense_count: 1, travellers: ["Aman", "Riya"],
       biggest_spender: spender, costliest_day: { name: date, paise: 5000 },
@@ -608,7 +614,7 @@ test("recap sharing is admin-only and projects a revocable public snapshot", asy
     });
     const raw = JSON.stringify(publicRecap);
     for (const forbidden of [trip, code, admin, member.session_token, aman, member.member_id, upi,
-      "76543", "Private expense title", "upi", "qr", "session_token", "join_code", "member_id", "email", "payment", "budget"]) {
+      "76543", "upi", "qr", "session_token", "join_code", "member_id", "email", "payment", "budget"]) {
       assert.ok(!raw.includes(forbidden), `Unexpected recap data: ${forbidden}`);
     }
 

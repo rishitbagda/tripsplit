@@ -480,3 +480,15 @@ td, thead th:not(:first-child) { text-align: right; }
 @media (max-width: 800px) {
   .sections { margin-bottom: 1.2rem; }
 }
+
+.recap-expenses { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; }
+.recap-expenses li { padding: .7rem 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.recap-expense-main { display: grid; grid-template-columns: 7.5rem 1fr auto auto; gap: .2rem .8rem; align-items: baseline; }
+.recap-expense-date { color: var(--muted); font-size: .85rem; }
+.recap-expense-amount { text-align: right; }
+.recap-expenses p { margin-top: .25rem; font-size: .82rem; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .recap-expense-main { grid-template-columns: 1fr auto; }
+  .recap-expense-date { grid-column: 1 / -1; }
+}
+@media print { .recap-history { break-before: auto; } }
