@@ -1,0 +1,10 @@
+.next/
+.test-build/
+node_modules/
+pnpm-lock.yaml
+next-env.d.ts
+demo/
+docs/
+supabase/
+verification/
+*.md
