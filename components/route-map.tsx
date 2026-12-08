@@ -1,5 +1,7 @@
 "use client";
 
+/** Route map tab: stop pins and journey legs on an interactive map, with per-stop photos and travel times. */
+
 import { useEffect, useRef, useState } from "react";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";

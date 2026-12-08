@@ -1,3 +1,5 @@
+/** One-tap UPI pay button for a settlement transfer. */
+
 import { useEffect, useState } from "react";
 
 export function UpiPayment({ href }: { href: string }) {

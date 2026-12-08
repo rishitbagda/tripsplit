@@ -1,5 +1,7 @@
 "use client";
 
+/** Route editor: add, reorder, edit and remove stops, pick the travel mode for each leg, and set per-stop times and notes. */
+
 import { useState } from "react";
 import { stopPhoto } from "../lib/stop-photos";
 import { RouteMap } from "./route-map";

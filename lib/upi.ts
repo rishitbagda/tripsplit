@@ -1,8 +1,20 @@
+/**
+ * UPI payment links (upi://pay?...) for settling transfers in one tap, plus
+ * VPA (virtual payment address) validation. Links carry amount, payee name
+ * and a trip reference note; malformed VPAs are rejected before a link is
+ * ever rendered.
+ */
+
+/** Validate a UPI virtual payment address (name@bank) before it is stored or linked. */
 export function isValidVpa(vpa: string): boolean {
   const trimmed = vpa.trim();
   return trimmed.length <= 320 && /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$/.test(trimmed);
 }
 
+/**
+ * Build a upi://pay deep link for one settlement transfer: exact amount in
+ * paise, payee name, and a note that ties the payment back to the trip.
+ */
 export function upiPayLink({ vpa, name, amountPaise, trip }: {
   vpa: string;
   name: string;

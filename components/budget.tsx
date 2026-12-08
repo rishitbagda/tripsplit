@@ -1,5 +1,7 @@
 "use client";
 
+/** Budget readout and editor: progress against the total and per-category caps, with near/over warnings. */
+
 import { useId, useState } from "react";
 import { budgetDecimal, budgetMoney, budgetPace, budgetProgress, type budgetStatus, type TripBudget } from "../lib/budget";
 import { categories, type TripState } from "../lib/trip-types";

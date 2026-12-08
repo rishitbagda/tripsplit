@@ -1,3 +1,9 @@
+/**
+ * Shared trip domain types and small display helpers: members, stops, legs,
+ * expenses and the whole-trip state tree the server components pass down.
+ * Money display goes through the exact paise formatting in lib/money.
+ */
+
 import { parseAmount } from "./money";
 
 export const categories = ["stay", "food", "transport", "activities", "shopping", "other"] as const;

@@ -1,5 +1,7 @@
 "use client";
 
+/** Expense ledger: quick add with equal or exact splits, per-person include lists, and the running trip ledger. */
+
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { suggestParticipants } from "../app/actions";
 import { budgetMoney, budgetSpend, projectedBudgetWarning } from "../lib/budget";

@@ -1,3 +1,5 @@
+/** Trip analysis tab: totals, per-person spend, category and day-wise charts, and the settlement plan. Read-only over the trip's stored close analysis. */
+
 import { budgetSpend } from "../lib/budget";
 import { BudgetReadout } from "./budget";
 import { useRef, useState, type FormEvent } from "react";

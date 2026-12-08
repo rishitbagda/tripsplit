@@ -1,3 +1,10 @@
+/**
+ * Server-side trip session handling. A trip session is a random 256-bit
+ * token, stored hashed in Postgres and carried in an httpOnly cookie, that
+ * proves membership of one trip. Helpers here read and write that cookie and
+ * enforce same-origin on mutations.
+ */
+
 import "server-only";
 import type { CookieOptions } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";

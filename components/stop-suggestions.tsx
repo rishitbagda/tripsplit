@@ -1,5 +1,7 @@
 "use client";
 
+/** "Around this stop" suggestion cards (see / eat / tip) from the cached suggestion service. Never touches trip data. */
+
 import { useState } from "react";
 import type { SuggestionCard } from "../lib/suggestions";
 

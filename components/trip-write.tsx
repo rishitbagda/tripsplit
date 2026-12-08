@@ -1,5 +1,7 @@
 "use client";
 
+/** Write path for trip mutations: serializes edits through one server action, surfaces conflicts as refreshes, and keeps the UI honest about pending state. */
+
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { writeTrip } from "../app/actions";

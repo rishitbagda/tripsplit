@@ -1,3 +1,9 @@
+/**
+ * Static photography for known route stops, bundled with the app so the route
+ * map and trip header render real photos with zero network lookups. Stops
+ * without a bundled photo fall back to the map marker treatment.
+ */
+
 import delhi from "../assets/stop-photos/delhi.jpg";
 import jaipur from "../assets/stop-photos/jaipur.jpg";
 import ajmer from "../assets/stop-photos/ajmer.jpg";

@@ -1,5 +1,7 @@
 "use client";
 
+/** Trip screen shell: tab bar, header and refresh-based sync - pages re-read the trip after every change and on a focus/interval poll. */
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -13,6 +15,9 @@ import { TripAnalysis } from "./analysis";
 import { TripWriteProvider, useTripWritePending, WriteForm } from "./trip-write";
 
 type Section = "Expenses" | "Route" | "Members" | "Settings" | "Close" | "Analysis";
+
+/** How often the trip screen re-reads state while the tab is visible. */
+const POLL_INTERVAL_MS = 20_000;
 
 export function TripShell({ state, memberId, today, payments, memberUpi, recapToken, readOnly = false }: {
   state: TripState; memberId?: string; today: string; payments?: SettlementPayment[]; memberUpi?: Record<string, string>; readOnly?: boolean; recapToken?: string | null;
@@ -162,7 +167,7 @@ function TripRefresh({ poll }: { poll: boolean }) {
 
     function startPolling() {
       window.clearInterval(timer);
-      if (poll && document.visibilityState === "visible") timer = window.setInterval(refresh, 20_000);
+      if (poll && document.visibilityState === "visible") timer = window.setInterval(refresh, POLL_INTERVAL_MS);
     }
 
     function onVisibilityChange() {

@@ -1,5 +1,7 @@
 "use client";
 
+/** Landing flow: create a trip or join one with a 12-character code. The only screen a signed-out visitor sees. */
+
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { enterTrip } from "../app/actions";

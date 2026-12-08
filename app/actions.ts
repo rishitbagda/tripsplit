@@ -1,5 +1,13 @@
 "use server";
 
+/**
+ * Server actions: the single write door for the app. Every mutation is a
+ * form action that validates its input here, calls the Postgres RPC layer,
+ * and returns a typed Outcome (never throws across the wire). Concurrency
+ * conflicts come back as `{ conflict: true }`, which the client turns into a
+ * refresh rather than an error.
+ */
+
 import { authenticatedState, budgetRpc, createMembership, joinMembership, paymentRpc, tripRpc, TripServiceError, upiRpc } from "../lib/supabase-admin";
 import { assertSameOrigin, getSession, setSession } from "../lib/trip-session";
 import { categories, legModes, paise, validDay, type TripState } from "../lib/trip-types";
@@ -7,6 +15,11 @@ import { parseBudgetAmount } from "../lib/budget";
 import { isValidVpa } from "../lib/upi";
 
 type Outcome = { ok: true } | { ok: false; message: string; conflict?: boolean; retryable?: boolean; expired?: boolean };
+
+/** Route stops accepted at trip creation; the Route tab allows more later. */
+const MAX_INITIAL_ROUTE_STOPS = 8;
+/** Longest accepted stop or city name. */
+const MAX_STOP_NAME_LENGTH = 80;
 
 class FormError extends Error {}
 
@@ -52,7 +65,7 @@ export async function enterTrip(kind: "create" | "join", form: FormData): Promis
       const origin = required(form, "origin");
       const destination = required(form, "destination");
       const via = form.getAll("via").flatMap((item) => typeof item === "string" && item.trim() ? [item.trim()] : []);
-      if (via.length > 8 || via.some((city) => city.length > 80)) throw new FormError("Add up to 8 stops of at most 80 characters.");
+      if (via.length > MAX_INITIAL_ROUTE_STOPS || via.some((city) => city.length > MAX_STOP_NAME_LENGTH)) throw new FormError("Add up to 8 stops of at most 80 characters.");
       const session = await createMembership({
         name: required(form, "name"),
         origin, destination,

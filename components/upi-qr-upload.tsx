@@ -1,5 +1,7 @@
 "use client";
 
+/** Scan a member's UPI QR image to capture their payment handle, with typed-entry fallback. */
+
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import { parseUpiQr } from "../lib/upi";
 import { useTripWrite, useTripWritePending, type Report } from "./trip-write";

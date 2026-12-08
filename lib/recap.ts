@@ -1,3 +1,9 @@
+/**
+ * Shareable end-of-trip recap: a read-only, token-linked summary page with the
+ * route, totals, biggest spender and top category. Built from the frozen
+ * close-of-trip snapshot, never from live trip data.
+ */
+
 type Highlight = { name: string; paise: number };
 
 export type TripRecap = {

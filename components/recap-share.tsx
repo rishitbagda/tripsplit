@@ -1,5 +1,7 @@
 "use client";
 
+/** Recap link sharing: reveals the read-only recap URL for a closed trip and copies it to the clipboard. */
+
 import { useState, useTransition } from "react";
 import { updateRecapShare } from "../app/recap-share-actions";
 

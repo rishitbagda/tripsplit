@@ -1,3 +1,11 @@
+/**
+ * Server-only Supabase access. Every trip mutation goes through Postgres RPCs
+ * under the service role (never exposed to the browser), with optimistic
+ * concurrency on route and expense edits: a stale write is rejected with a
+ * conflict the UI turns into a refresh, so two people editing at once cannot
+ * lose each other's changes.
+ */
+
 import "server-only";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";

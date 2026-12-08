@@ -1,3 +1,5 @@
+/** Member roster: roles, join/leave dates, UPI handles, and admin controls for marking members left. */
+
 import { useRef } from "react";
 import { UpiQrUpload } from "./upi-qr-upload";
 import { dayLabel, money, type TripState } from "../lib/trip-types";

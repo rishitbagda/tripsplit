@@ -1,3 +1,14 @@
+/**
+ * Exact money arithmetic for TripSplit.
+ *
+ * Every amount is an integer number of paise (1/100 rupee). All arithmetic
+ * runs through BigInt so splits, balances and settlements are exact: no
+ * floating-point rounding can ever make shares drift from the expense total.
+ * Functions throw on invalid input instead of returning partial results, and
+ * every returned plan is deterministic (stable member ordering, stable tie
+ * breaks) so the UI, the tests and the database RPCs always agree.
+ */
+
 export type Expense = {
   amountPaise: number;
   paidBy: string;
@@ -26,6 +37,11 @@ function positivePaise(paise: number): bigint {
   return BigInt(paise);
 }
 
+/**
+ * Parse a user-typed rupee amount ("1200" or "1200.50") into paise.
+ * Rejects anything that is not a plain decimal with at most two fractional
+ * digits, so totals always add up exactly.
+ */
 export function parseAmount(input: string): number {
   if (!/^\d+(?:\.\d{1,2})?$/.test(input) || /\s/.test(input)) {
     throw new Error("Amount must be a decimal with at most two fractional digits");
@@ -38,6 +54,11 @@ export function parseAmount(input: string): number {
   return Number(paise);
 }
 
+/**
+ * Format paise for display with Indian digit grouping, e.g. 1800000 paise
+ * becomes "18,000.00". Sign-aware; used for net balances that can be owed
+ * (negative) as well as owing.
+ */
 export function formatAmount(paise: number): string {
   if (!Number.isSafeInteger(paise)) {
     throw new RangeError("Amount must be a safe integer in paise");
@@ -49,6 +70,11 @@ export function formatAmount(paise: number): string {
   return `${signed < 0n ? "-" : ""}${whole}.${fraction}`;
 }
 
+/**
+ * Split an expense equally. Any leftover paise from an uneven division go one
+ * each to the alphabetically first members, so shares are deterministic and
+ * always sum exactly to the amount.
+ */
 export function splitEqual(amountPaise: number, memberIds: string[]): Record<string, number> {
   const amount = positivePaise(amountPaise);
   if (memberIds.length === 0 || new Set(memberIds).size !== memberIds.length) {
@@ -63,6 +89,10 @@ export function splitEqual(amountPaise: number, memberIds: string[]): Record<str
   );
 }
 
+/**
+ * Validate an exact-amount split: every share must be a nonnegative integer
+ * number of paise and the shares must sum to the expense total.
+ */
 export function splitExact(amountPaise: number, shares: Record<string, number>): Record<string, number> {
   if (!Number.isSafeInteger(amountPaise) || amountPaise < 0) {
     throw new RangeError("Amount must be a nonnegative safe integer in paise");
@@ -85,6 +115,12 @@ export function splitExact(amountPaise: number, shares: Record<string, number>):
   return Object.fromEntries(entries);
 }
 
+/**
+ * Net balance per member over the whole trip: positive means the member is
+ * owed money, negative means they owe. A member's own share of an expense
+ * they paid is never owed to themselves. Invariant-checked: the balances of
+ * the group always sum to zero.
+ */
 export function computeBalances(expenses: Expense[]): Record<string, number> {
   const balances = new Map<string, bigint>();
   let totalPaid = 0n;
@@ -112,7 +148,13 @@ export function computeBalances(expenses: Expense[]): Record<string, number> {
   return Object.fromEntries(Array.from(balances, ([id, net]) => [id, Number(net)]));
 }
 
-// Settlement policy PENDING final decision.
+/**
+ * Settlement policy (decided): for up to EXACT_SETTLEMENT_MEMBER_LIMIT
+ * members with nonzero balances, compute the provably minimum number of
+ * transfers and prefer lexicographically smallest plans on ties. Larger
+ * groups, or a deadline miss, fall back to the greedy largest-debtor-pays
+ * largest-creditor plan, flagged so the UI can describe it honestly.
+ */
 export type Settlement = {
   algorithm: "exact" | "greedy";
   simplified: boolean;
@@ -131,8 +173,26 @@ function comparePlans(a: Transfer[], b: Transfer[]): number {
   return 0;
 }
 
+/**
+ * Above this many members with nonzero balances, the exact minimum-transfer
+ * search is skipped in favour of the greedy fallback.
+ */
+const EXACT_SETTLEMENT_MEMBER_LIMIT = 22;
+
+/**
+ * Wall-clock budget for the exact settlement search. The exact algorithm is
+ * exponential in the worst case, so it yields to the greedy fallback rather
+ * than block a request.
+ */
+const SETTLEMENT_DEADLINE_MS = 2000;
+
+/**
+ * Produce the group's settlement plan: who pays whom, and how much, so every
+ * balance returns to zero. See the Settlement policy above for exact vs
+ * greedy selection.
+ */
 export function settleBalances(balances: Record<string, number>): Settlement {
-  const deadline = performance.now() + 2000;
+  const deadline = performance.now() + SETTLEMENT_DEADLINE_MS;
   const entries = Object.entries(balances).sort(([a], [b]) => compareId(a, b));
   let credit = 0n;
   let debt = 0n;
@@ -167,7 +227,7 @@ export function settleBalances(balances: Record<string, number>): Settlement {
     return { algorithm: "greedy", simplified: true, transfers };
   }
 
-  if (n > 22 || performance.now() >= deadline) return greedy();
+  if (n > EXACT_SETTLEMENT_MEMBER_LIMIT || performance.now() >= deadline) return greedy();
 
   // Order a subset one member at a time. Each zero-sum prefix boundary
   // completes one group, so maximizing boundaries gives the optimal partition.

@@ -1,5 +1,7 @@
 "use client";
 
+/** Print-to-PDF button for the recap page; retitles the document for the duration of the print. */
+
 export function RecapPrint({ name }: { name: string }) {
   function print() {
     const previous = document.title;

@@ -1,9 +1,19 @@
+/**
+ * Trip budget tracking: a total budget plus optional per-category caps, all
+ * stored as minor-unit strings so Postgres bigint precision is preserved end
+ * to end. The UI warns as spending approaches and crosses each cap.
+ */
+
 import { categories, money, validDay, type Expense } from "./trip-types";
 
 type Category = Expense["category"];
 export type TripBudget = { total_minor: string | null; category_minor: Partial<Record<Category, string>> };
 const maxMinor = 9_223_372_036_854_775_807n;
 
+/**
+ * Parse a typed budget amount into a minor-unit string, or null when the
+ * input is not a plain positive amount. Bounded by Postgres bigint range.
+ */
 export function parseBudgetAmount(value: string) {
   const match = /^(\d{1,17})(?:\.(\d{1,2}))?$/.exec(value);
   if (!match) return null;
