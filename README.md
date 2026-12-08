@@ -95,6 +95,16 @@ Everything money-related runs twice, in `lib/` (TypeScript) and in `supabase/` (
 
 Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres (transactional RPCs), Tailwind CSS 4, Playwright and the Node test runner, deployed on Vercel. Members are identified by an HTTP-only, SameSite session cookie issued when they create or join a trip; there are no passwords.
 
+## Engineering and code quality
+
+- **Strict TypeScript everywhere**: no `any`, no non-null assertions on unchecked data; database rows are parsed into typed `TripState` trees in `lib/trip-types.ts`.
+- **One write door**: every mutation is a server action in `app/actions.ts` that validates its input, calls a Postgres RPC, and returns a typed `Outcome` - it never throws across the wire. The client (`components/trip-write.tsx`) serializes writes and renders conflicts as refreshes.
+- **Optimistic concurrency**: route and expense edits carry an expected version; a stale write is rejected in SQL (`PT409`) and the UI re-reads instead of losing either person's change.
+- **Integer money only**: all amounts are paise (minor units) end to end, in TypeScript and in SQL, with the same logic implemented twice and compared by tests (`lib/money.ts` against `supabase/`).
+- **Session security**: 256-bit session tokens stored hashed, httpOnly + SameSite cookies, same-origin checks on mutations, service-role keys never reach the browser, and the shareable recap is a frozen projection with no member IDs.
+- **Small documented modules**: every file in `lib/` and `components/` opens with its contract; exported helpers carry JSDoc.
+- **Three test layers**: unit tests (`pnpm test`), database RPC tests against a real Postgres (`pnpm test:rpc`), and Playwright end-to-end tests against a deployment (`e2e/`).
+
 ## Extra features beyond the brief
 
 - Read-only demo trip with a pre-filled closed trip.
