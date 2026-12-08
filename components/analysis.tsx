@@ -77,6 +77,38 @@ function PaymentHistory({ view, names }: { view: PaymentView; names: Map<string,
   </section>;
 }
 
+function SettlementTransferRow({ transfer, names, progress, paymentView }: {
+  transfer: Transfer;
+  names: Map<string, string>;
+  progress?: ReturnType<typeof settlementProgress>["progress"][number];
+  paymentView?: PaymentView;
+}) {
+  const receiver = names.get(transfer.to);
+  const hasRemainingBalance = progress !== undefined && progress.remaining > 0n;
+  const isPayer = paymentView?.actorId === transfer.from;
+  const isRecipient = paymentView?.actorId === transfer.to;
+  const canRecordPayment = paymentView && (paymentView.admin || isPayer || isRecipient);
+  const canUseUpi = hasRemainingBalance && paymentView && (paymentView.admin || isPayer);
+  const upi = canUseUpi && receiver && paymentView.upi;
+  const vpa = upi && upi.ids[transfer.to];
+  const href = upi && vpa && receiver && progress
+    ? upiPayLink({ vpa, name: receiver, amountPaise: progress.remaining, trip: upi.trip })
+    : undefined;
+  const status = progress?.remaining === 0n ? "Paid" : progress?.paid ? "Part paid" : "Pending";
+
+  return <li className={progress ? "payment-row" : undefined}>
+    <span>{names.get(transfer.from)} <span className="accent">→</span> {receiver}</span>
+    {progress ? <div className="payment-values">
+      <strong className={`payment-status ${status === "Paid" ? "positive" : status === "Part paid" ? "accent" : ""}`}>{status}</strong>
+      <span className="amount muted">{money(progress.paid)} of {money(transfer.amountPaise)} paid</span>
+    </div> : <strong className="amount">{money(transfer.amountPaise)}</strong>}
+    {href ? <UpiPayment key={href} href={href} /> :
+      upi && <p className="upi-hint muted">Ask {receiver} to add a UPI ID</p>}
+    {canRecordPayment && progress && hasRemainingBalance &&
+      <RecordPayment transfer={transfer} remaining={progress.remaining} report={paymentView.report} />}
+  </li>;
+}
+
 function SpendChart({ title, entries }: { title: string; entries: [string, number][] }) {
   const maximum = entries.reduce((max, [, amount]) => Math.max(max, amount), 1);
   return <figure className="glass chart" aria-label={title}>
@@ -136,30 +168,13 @@ export function TripAnalysis({ analysis, paymentView, state }: { analysis: Analy
         {allSettled && <strong className="payment-status positive">All settled</strong>}
       </div>}
       {transfers.length ? <ul>
-        {transfers.map((transfer, index) => {
-          const progress = settlement && settlement.progress[index];
-          const mayRecord = paymentView && (paymentView.admin ||
-            paymentView.actorId === transfer.from || paymentView.actorId === transfer.to);
-          const receiver = names.get(transfer.to);
-          const upi = progress && progress.remaining > 0n &&
-            (paymentView.admin || paymentView.actorId === transfer.from) && receiver && paymentView.upi;
-          const vpa = upi && upi.ids[transfer.to];
-          const href = upi && vpa && receiver && progress
-            ? upiPayLink({ vpa, name: receiver, amountPaise: progress.remaining, trip: upi.trip })
-            : undefined;
-          const status = progress?.remaining === 0n ? "Paid" : progress?.paid ? "Part paid" : "Pending";
-          return <li className={progress ? "payment-row" : undefined} key={index}>
-            <span>{names.get(transfer.from)} <span className="accent">→</span> {names.get(transfer.to)}</span>
-            {progress ? <div className="payment-values">
-              <strong className={`payment-status ${status === "Paid" ? "positive" : status === "Part paid" ? "accent" : ""}`}>{status}</strong>
-              <span className="amount muted">{money(progress.paid)} of {money(transfer.amountPaise)} paid</span>
-            </div> : <strong className="amount">{money(transfer.amountPaise)}</strong>}
-            {href ? <UpiPayment key={href} href={href} /> :
-              upi && <p className="upi-hint muted">Ask {receiver} to add a UPI ID</p>}
-            {mayRecord && progress && progress.remaining > 0n &&
-              <RecordPayment transfer={transfer} remaining={progress.remaining} report={paymentView.report} />}
-          </li>;
-        })}
+        {transfers.map((transfer, index) => <SettlementTransferRow
+          key={index}
+          transfer={transfer}
+          names={names}
+          progress={settlement?.progress[index]}
+          paymentView={paymentView}
+        />)}
       </ul> : !settlement && <p className="muted">Everyone is settled.</p>}
     </section>
     {settlement && <div className="glass ledger-table">
