@@ -90,6 +90,9 @@ test("service RPCs have restricted grants and demo seeding requires database opt
     "enable_recap_share",
     "disable_recap_share",
     "get_recap_by_token",
+    "get_stop_suggestion",
+    "suggestion_calls_today",
+    "record_stop_suggestion",
   ];
   const exposed = await value<string[]>(
     `
