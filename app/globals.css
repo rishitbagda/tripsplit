@@ -476,3 +476,7 @@ td, thead th:not(:first-child) { text-align: right; }
   .recap-print { display: none !important; }
   .recap-hero, .recap-section { break-inside: avoid; }
 }
+
+@media (max-width: 800px) {
+  .sections { margin-bottom: 1.2rem; }
+}
