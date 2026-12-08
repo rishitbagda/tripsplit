@@ -36,6 +36,33 @@ Plan a multi-stop group trip, share it with friends, track who paid for what, an
 - Mobile-first, responsive design for phone and desktop, with loading, empty and error states.
 - Read-only demo trip at `/demo`.
 
+
+## Problem statement coverage
+
+Every must-have requirement (PS sections 4.1-4.7) and every listed edge case, mapped to where it is implemented and tested.
+
+| PS requirement | Implementation |
+| --- | --- |
+| 4.1 Trip and group management | Create trip (name, origin, destination, waypoints, dates, currency) in `app/page.tsx`; invite link and 12-character join code in `app/join/`; join and leave dates recorded per member with day-granularity expense eligibility and admin override; Admin and Member roles; same data for everyone with refresh-based sync (re-read after each change, on tab focus, and every 20 s on closed trips, Analysis and Members) in `components/trip-shell.tsx`. |
+| 4.2 Route planning with multiple stops | `components/route.tsx`: any number of intermediate stops; add, remove, edit and reorder at any time, including mid-route inserts; per-leg travel mode (car, bus, train, flight, bike, walk); per-stop arrival/departure, stay length and notes; shared with the whole group; route map in `components/route-map.tsx`. |
+| 4.3 Expense tracking | `components/expenses.tsx`: title, amount, the six categories, date, one payer, split among selected people; equal split and exact per-person amounts with a remaining-to-assign indicator; late-joiner / early-leaver eligibility by date with an explicit admin include ("Included by override" flag); fixed expenses with a named payer list; exact paisa rounding so shares always sum to the total. |
+| 4.4 Live balances | Running net balance for every member on the trip screen (`components/expenses.tsx` balances panel), updated after every change. |
+| 4.5 End-of-trip analysis and settlement | Closing the trip stores an immutable analysis snapshot (`close_analysis`): total cost, per-person paid vs consumed vs net, category chart, day-wise chart, and a settlement plan. The plan searches for the fewest transfers (exact search up to 22 non-zero balances, checked against a brute-force oracle in `test/money.test.js`; greedy fallback beyond, recorded in the result); circular debts cancel out. |
+| 4.6 Frontend and experience | Tailwind CSS 4 design system with Fraunces and Space Grotesk type, mobile-first responsive layouts, and explicit loading, empty and error states across `components/`. |
+| 4.7 Deployment | Live at https://tripsplit-rishitbagda.vercel.app (this repo auto-deploys from `main`); a pre-filled read-only demo trip for evaluators is at `/demo`. |
+
+| PS edge case | How it is handled |
+| --- | --- |
+| Person joins mid-trip | Only expenses dated on or after their join date include them, unless the admin explicitly includes them. |
+| Person leaves early | Expenses dated after their leave date exclude them automatically. |
+| Expense split among only some people | Shares are created only for the selected people; others are untouched. |
+| Payer is part of the split | Their own share is never counted as owed to themselves. |
+| Amounts that do not divide evenly | Integer-paisa arithmetic; the remainder goes to members in a fixed order so totals match exactly. |
+| Circular debts (A to B to C to A) | Net balances are computed first, so cycles cancel before the settlement plan is built. |
+| Two people editing at the same time | Optimistic version checks on expenses and route; a stale edit is rejected with a clear message instead of losing data; expense creation is idempotent. |
+| New stop between two existing stops | Stops are re-ordered server-side and the route updates for everyone. |
+| Travel mode changed between two stops | The leg's mode is saved with the route version and shown on the route and map. |
+
 ## How the logic works
 
 **Late joiners and early leavers.** Each member has a join date and an optional leave date, in the trip's local calendar. By default a member is only included in expenses dated from their join date through their leave date, inclusive. The add-expense form pre-selects exactly those people. An admin can explicitly include someone in an earlier expense; that share is flagged "Included by override". A person who pays and is part of the split is not owed their own share.
