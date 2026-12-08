@@ -13,8 +13,7 @@ import {
 } from "../lib/money";
 import { isValidVpa, upiPayLink } from "../lib/upi";
 
-const sum = (values: Record<string, number>) =>
-  Object.values(values).reduce((total, value) => total + value, 0);
+const sum = (values: Record<string, number>) => Object.values(values).reduce((total, value) => total + value, 0);
 
 test("parses and formats paise exactly, including the safe integer boundary", () => {
   assert.equal(parseAmount("2400"), 240000);
@@ -60,14 +59,11 @@ test("split validation rejects empty inputs, duplicate IDs and invalid paise", (
 });
 
 test("the payer receives the full credit and their own share nets out", () => {
-  assert.deepEqual(
-    computeBalances([{ amountPaise: 900, paidBy: "A", splits: { A: 300, B: 600 } }]),
-    { A: 600, B: -600 },
-  );
-  assert.deepEqual(
-    computeBalances([{ amountPaise: 900, paidBy: "A", splits: { B: 900 } }]),
-    { A: 900, B: -900 },
-  );
+  assert.deepEqual(computeBalances([{ amountPaise: 900, paidBy: "A", splits: { A: 300, B: 600 } }]), {
+    A: 600,
+    B: -600,
+  });
+  assert.deepEqual(computeBalances([{ amountPaise: 900, paidBy: "A", splits: { B: 900 } }]), { A: 900, B: -900 });
   assert.deepEqual(computeBalances([]), {});
 });
 
@@ -113,9 +109,7 @@ test("unequal split preserves the exact shares and excluded members have zero ba
   const amountPaise = 450000;
   const splits = splitExact(amountPaise, { A: 200000, B: 180000, C: 70000 });
   const ledger = computeBalances([{ amountPaise, paidBy: "A", splits }]);
-  const balances = Object.fromEntries(
-    members.map((id) => [id, Object.hasOwn(ledger, id) ? ledger[id] : 0]),
-  );
+  const balances = Object.fromEntries(members.map((id) => [id, Object.hasOwn(ledger, id) ? ledger[id] : 0]));
   assert.deepEqual(balances, { A: 250000, B: -180000, C: -70000, D: 0, E: 0 });
   assert.equal(sum(balances), 0);
   assert.throws(() => splitExact(amountPaise, { ...splits, C: 69999 }));
@@ -124,7 +118,10 @@ test("unequal split preserves the exact shares and excluded members have zero ba
 test("demo settlement is a minimum three-transfer plan with UUID-order tie breaking", () => {
   // The demo allocates increasing member IDs to Aman, Riya, Karan and Neha.
   const { algorithm, simplified, transfers } = settleBalances({
-    "01-Aman": 511666, "02-Riya": -128333, "03-Karan": -428333, "04-Neha": 45000,
+    "01-Aman": 511666,
+    "02-Riya": -128333,
+    "03-Karan": -428333,
+    "04-Neha": 45000,
   });
   assert.equal(algorithm, "exact");
   assert.equal(simplified, false);
@@ -133,8 +130,11 @@ test("demo settlement is a minimum three-transfer plan with UUID-order tie break
     { from: "02-Riya", to: "04-Neha", amountPaise: 45000 },
     { from: "03-Karan", to: "01-Aman", amountPaise: 428333 },
   ]);
-  assert.deepEqual(settleBalances({ Aman: 511666, Riya: -128333, Karan: -428333, Neha: 45000 })
-    .transfers[0], { from: "Karan", to: "Aman", amountPaise: 383333 });
+  assert.deepEqual(settleBalances({ Aman: 511666, Riya: -128333, Karan: -428333, Neha: 45000 }).transfers[0], {
+    from: "Karan",
+    to: "Aman",
+    amountPaise: 383333,
+  });
 });
 
 test("fully offset circular debt has no transfers", () => {
@@ -165,8 +165,7 @@ test("settlement cap reaches the simplified path and invalid balances are reject
   checkSettlement(balances, result.transfers);
   assert.throws(() => settleBalances({ A: 1 }));
   assert.throws(() => settleBalances({ A: -1.5, B: 1.5 }));
-  assert.throws(() => settleBalances({ A: -Number.MAX_SAFE_INTEGER, B: -1,
-    C: Number.MAX_SAFE_INTEGER, D: 1 }));
+  assert.throws(() => settleBalances({ A: -Number.MAX_SAFE_INTEGER, B: -1, C: Number.MAX_SAFE_INTEGER, D: 1 }));
 });
 
 test("exact plans match brute force on random small balances including ties", () => {
@@ -189,8 +188,12 @@ test("exact plans match brute force on random small balances including ties", ()
       if (best && plan.length > best.length) return;
       if (i === edges.length) {
         if (Object.values(remaining).some((amount) => amount !== 0)) return;
-        if (!best || plan.length < best.length ||
-          (plan.length === best.length && JSON.stringify(plan) < JSON.stringify(best))) best = plan;
+        if (
+          !best ||
+          plan.length < best.length ||
+          (plan.length === best.length && JSON.stringify(plan) < JSON.stringify(best))
+        )
+          best = plan;
         return;
       }
       const { from, to } = edges[i];
@@ -212,7 +215,7 @@ test("exact plans match brute force on random small balances including ties", ()
 
 test("recorded installments conserve net paise and reduce only their planned transfers", () => {
   for (let seed = 1; seed <= 150; seed++) {
-    const nets = { a: -seed, b: -(seed * 13 % 101), c: seed + seed * 13 % 101 };
+    const nets = { a: -seed, b: -((seed * 13) % 101), c: seed + ((seed * 13) % 101) };
     const { transfers } = settleBalances(nets);
     const payments = transfers.flatMap((transfer, index) => {
       const first = (seed * 17 + index) % (transfer.amountPaise + 1);
@@ -220,13 +223,25 @@ test("recorded installments conserve net paise and reduce only their planned tra
       return [first, second].filter(Boolean).map((amountPaise) => ({ ...transfer, amountPaise }));
     });
     const result = settlementProgress(transfers, nets, payments);
-    assert.equal([...result.remainingNet.values()].reduce((sum, net) => sum + net, 0n), 0n);
-    assert.equal(result.totalPaid, payments.reduce((sum, payment) => sum + BigInt(payment.amountPaise), 0n));
-    assert.equal(result.totalPlanned - result.totalPaid,
-      result.progress.reduce((sum, transfer) => sum + transfer.remaining, 0n));
+    assert.equal(
+      [...result.remainingNet.values()].reduce((sum, net) => sum + net, 0n),
+      0n,
+    );
+    assert.equal(
+      result.totalPaid,
+      payments.reduce((sum, payment) => sum + BigInt(payment.amountPaise), 0n),
+    );
+    assert.equal(
+      result.totalPlanned - result.totalPaid,
+      result.progress.reduce((sum, transfer) => sum + transfer.remaining, 0n),
+    );
     for (const [id, net] of Object.entries(nets)) {
-      const out = payments.filter((payment) => payment.from === id).reduce((sum, payment) => sum + payment.amountPaise, 0);
-      const received = payments.filter((payment) => payment.to === id).reduce((sum, payment) => sum + payment.amountPaise, 0);
+      const out = payments
+        .filter((payment) => payment.from === id)
+        .reduce((sum, payment) => sum + payment.amountPaise, 0);
+      const received = payments
+        .filter((payment) => payment.to === id)
+        .reduce((sum, payment) => sum + payment.amountPaise, 0);
       assert.equal(result.remainingNet.get(id), BigInt(net + out - received));
       assert.ok(Math.abs(Number(result.remainingNet.get(id))) <= Math.abs(net));
     }
@@ -238,11 +253,16 @@ test("recorded installments conserve net paise and reduce only their planned tra
 
 test("UPI links keep integer paise exact and encode each field", () => {
   const details = { vpa: "  a.b_c-D@Bank2 ", name: "Riya & Neha + परिवार", trip: "Jaipur / Udaipur?" };
-  assert.equal(upiPayLink({ ...details, amountPaise: 60000 }),
+  assert.equal(
+    upiPayLink({ ...details, amountPaise: 60000 }),
     "upi://pay?pa=a.b_c-D%40Bank2&pn=Riya%20%26%20Neha%20%2B%20%E0%A4%AA%E0%A4%B0%E0%A4%BF%E0%A4%B5%E0%A4%BE%E0%A4%B0" +
-    "&am=600.00&cu=INR&tn=Jaipur%20%2F%20Udaipur%3F%20settlement");
+      "&am=600.00&cu=INR&tn=Jaipur%20%2F%20Udaipur%3F%20settlement",
+  );
   for (const [paise, rupees] of [
-    [1, "0.01"], [10n, "0.10"], [99, "0.99"], [100000001n, "1000000.01"],
+    [1, "0.01"],
+    [10n, "0.10"],
+    [99, "0.99"],
+    [100000001n, "1000000.01"],
     [Number.MAX_SAFE_INTEGER, "90071992547409.91"],
   ] as const) {
     assert.equal(new URL(upiPayLink({ ...details, amountPaise: paise })).searchParams.get("am"), rupees);
@@ -253,9 +273,22 @@ test("UPI ID validation trims input and enforces the VPA syntax and limits", () 
   for (const vpa of ["name@bank", "  A._-@B2\t", `${"a".repeat(256)}@${"b".repeat(63)}`, `aa@${"b".repeat(64)}`]) {
     assert.ok(isValidVpa(vpa), vpa);
   }
-  for (const vpa of ["", "a@bank", "name@b", "name@2bank", "name@bad-bank", "a+b@bank",
-    "a b@bank", "name@@bank", "नाम@bank", "name@bank\nextra", "upi://pay?pa=name@bank",
-    `${"a".repeat(257)}@bank`, `name@${"b".repeat(65)}`, `${"a".repeat(256)}@${"b".repeat(64)}`]) {
+  for (const vpa of [
+    "",
+    "a@bank",
+    "name@b",
+    "name@2bank",
+    "name@bad-bank",
+    "a+b@bank",
+    "a b@bank",
+    "name@@bank",
+    "नाम@bank",
+    "name@bank\nextra",
+    "upi://pay?pa=name@bank",
+    `${"a".repeat(257)}@bank`,
+    `name@${"b".repeat(65)}`,
+    `${"a".repeat(256)}@${"b".repeat(64)}`,
+  ]) {
     assert.equal(isValidVpa(vpa), false, vpa);
   }
 });

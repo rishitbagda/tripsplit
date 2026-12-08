@@ -21,8 +21,13 @@ export type TripRecap = {
   settlement_plan: { from: string; to: string; paise: number }[];
   /** Absent when the database has not been migrated yet. */
   expenses?: {
-    date: string; title: string; category: string; paid_by: string; amount_paise: number;
-    split_mode: "equal" | "exact" | null; split: { name: string; paise: number }[];
+    date: string;
+    title: string;
+    category: string;
+    paid_by: string;
+    amount_paise: number;
+    split_mode: "equal" | "exact" | null;
+    split: { name: string; paise: number }[];
   }[];
 };
 

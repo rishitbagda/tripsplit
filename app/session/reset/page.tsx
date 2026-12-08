@@ -24,10 +24,18 @@ export default function ResetSessionPage() {
     }
   }, []);
 
-  return <main className="grid min-h-screen place-items-center p-5">
-    <div className="glass form-card">
-      {error ? <><p role="alert">Could not check your trip session.</p><button onClick={reset}>Try again</button></> :
-        <p role="status">Checking your trip session…</p>}
-    </div>
-  </main>;
+  return (
+    <main className="grid min-h-screen place-items-center p-5">
+      <div className="glass form-card">
+        {error ? (
+          <>
+            <p role="alert">Could not check your trip session.</p>
+            <button onClick={reset}>Try again</button>
+          </>
+        ) : (
+          <p role="status">Checking your trip session…</p>
+        )}
+      </div>
+    </main>
+  );
 }

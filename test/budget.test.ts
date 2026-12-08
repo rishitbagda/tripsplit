@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { budgetPace, budgetProgress, budgetSpend, budgetStatus, parseBudgetAmount, projectedBudgetWarning } from "../lib/budget";
+import {
+  budgetPace,
+  budgetProgress,
+  budgetSpend,
+  budgetStatus,
+  parseBudgetAmount,
+  projectedBudgetWarning,
+} from "../lib/budget";
 
 test("budget usage and warning boundaries are exact to the paisa", () => {
   for (const [spent, state, basisPoints, remaining, over] of [
@@ -24,9 +31,13 @@ test("category limits use category spend and total uses the full ledger", () => 
   const progress = budgetProgress({ total_minor: "12501", category_minor: { food: "8000", transport: "9000" } }, spend);
   assert.equal(progress.total.spent, 10_001n);
   assert.equal(progress.total.state, "near");
-  assert.deepEqual(progress.categories.map(({ category, state, spent }) => [category, state, spent]), [
-    ["food", "over", 8_001n], ["transport", "ok", 0n],
-  ]);
+  assert.deepEqual(
+    progress.categories.map(({ category, state, spent }) => [category, state, spent]),
+    [
+      ["food", "over", 8_001n],
+      ["transport", "ok", 0n],
+    ],
+  );
   assert.equal(budgetProgress({ total_minor: null, category_minor: { food: "8000" } }, spend).total.state, "none");
 });
 
@@ -53,6 +64,10 @@ test("expense preview uses the selected category and prefers a total overage", (
   assert.equal(projectedBudgetWarning(budget, expenses, "food", 0), null);
   assert.deepEqual(projectedBudgetWarning(budget, expenses, "food", 1), { state: "near" });
   assert.equal(projectedBudgetWarning(budget, expenses, "stay", 1_002), null);
-  assert.deepEqual(projectedBudgetWarning(budget, expenses, "food", 1_002), { state: "over", over: 1n, category: "food" });
+  assert.deepEqual(projectedBudgetWarning(budget, expenses, "food", 1_002), {
+    state: "over",
+    over: 1n,
+    category: "food",
+  });
   assert.deepEqual(projectedBudgetWarning(budget, expenses, "food", 6_002), { state: "over", over: 1n });
 });

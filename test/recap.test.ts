@@ -12,7 +12,13 @@ test("spending ties are resolved by name then id independent of input order", ()
 test("one expense supplies all highlights and a day without expenses never wins", () => {
   const paise = 501;
   assert.equal(topRecapHighlight([{ name: "Aman", paise }])?.name, "Aman");
-  assert.equal(topRecapHighlight([{ name: "2026-12-07", paise: 0 }, { name: "2026-12-08", paise }])?.name, "2026-12-08");
+  assert.equal(
+    topRecapHighlight([
+      { name: "2026-12-07", paise: 0 },
+      { name: "2026-12-08", paise },
+    ])?.name,
+    "2026-12-08",
+  );
   assert.equal(topRecapHighlight([{ name: "2026-12-07", paise: 0 }]), null);
   assert.equal(topRecapHighlight([]), null);
   assert.equal(topRecapHighlight([{ name: "stay", paise }])?.name, "stay");

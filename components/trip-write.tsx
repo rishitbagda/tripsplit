@@ -89,7 +89,15 @@ export function useTripWrite(report: Report) {
   return { pending, error, submit };
 }
 
-export function WriteForm({ operation, report, children, className, confirmText, onDone, onConflict }: {
+export function WriteForm({
+  operation,
+  report,
+  children,
+  className,
+  confirmText,
+  onDone,
+  onConflict,
+}: {
   operation: Operation;
   report: Report;
   children: (pending: boolean) => React.ReactNode;
@@ -105,8 +113,14 @@ export function WriteForm({ operation, report, children, className, confirmText,
       void submit(operation, new FormData(event.currentTarget), onDone, onConflict);
     }
   }
-  return <form className={className} onSubmit={handleSubmit}>
-    {children(pending)}
-    {error && <p className="error" role="alert">{error}</p>}
-  </form>;
+  return (
+    <form className={className} onSubmit={handleSubmit}>
+      {children(pending)}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
 }

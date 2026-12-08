@@ -36,7 +36,7 @@ export function budgetStatus(spent: bigint, limit: bigint | null) {
     state,
     spent,
     limit,
-    basisPoints: limit === null ? 0n : spent * 10_000n / limit,
+    basisPoints: limit === null ? 0n : (spent * 10_000n) / limit,
     remaining: limit !== null && spent < limit ? limit - spent : 0n,
     over: limit !== null && spent > limit ? spent - limit : 0n,
   } as const;
@@ -63,7 +63,12 @@ export function budgetProgress(budget: TripBudget, spend: ReturnType<typeof budg
   };
 }
 
-export function projectedBudgetWarning(budget: TripBudget, expenses: Parameters<typeof budgetSpend>[0], category: Category, amount: number) {
+export function projectedBudgetWarning(
+  budget: TripBudget,
+  expenses: Parameters<typeof budgetSpend>[0],
+  category: Category,
+  amount: number,
+) {
   if (amount <= 0) return null;
   const spend = budgetSpend(expenses);
   const added = BigInt(amount);
@@ -77,7 +82,8 @@ export function projectedBudgetWarning(budget: TripBudget, expenses: Parameters<
 }
 
 export function budgetPace(remaining: bigint, today: string, start: string | null, end: string | null) {
-  if (!start || !end || !validDay(today) || !validDay(start) || !validDay(end) || today < start || today > end) return null;
+  if (!start || !end || !validDay(today) || !validDay(start) || !validDay(end) || today < start || today > end)
+    return null;
   // Trip-local dates are supplied by the caller. Use UTC midnights for calendar arithmetic across DST.
   const days = (BigInt(Date.parse(end)) - BigInt(Date.parse(today))) / 86_400_000n + 1n;
   return { days, perDay: remaining / days };

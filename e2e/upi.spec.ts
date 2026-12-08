@@ -10,13 +10,14 @@ test("UPI is available to the payer and admins for the unrecorded amount", async
   const payerName = "Neha";
   const upiId = "riya.sample@demobank";
   const hint = `Ask ${receiverName} to add a UPI ID`;
-  const plan = (owner: Page) => owner.locator("section").filter({
-    has: owner.getByRole("heading", { name: "Settlement plan", exact: true }),
-  });
+  const plan = (owner: Page) =>
+    owner.locator("section").filter({
+      has: owner.getByRole("heading", { name: "Settlement plan", exact: true }),
+    });
   const link = (owner: Page) => plan(owner).getByRole("link", { name: "Pay via UPI" });
   const qr = (owner: Page) => plan(owner).getByRole("img", { name: "UPI payment QR code" });
-  const section = (owner: Page, name: string) => owner.getByRole("navigation", { name: "Trip sections" })
-    .getByRole("button", { name, exact: true });
+  const section = (owner: Page, name: string) =>
+    owner.getByRole("navigation", { name: "Trip sections" }).getByRole("button", { name, exact: true });
 
   async function join(invite: string, name: string) {
     const context = await browser.newContext({ ...info.project.use, baseURL });
@@ -87,8 +88,11 @@ test("UPI is available to the payer and admins for the unrecorded amount", async
       hasText: "Couldn't find a UPI ID in this image. You can type it instead.",
     });
     const qrImage = {
-      name: "upi-test.png", mimeType: "image/png",
-      buffer: await QRCode.toBuffer(`upi://pay?pa=${encodeURIComponent(upiId)}&pn=Riya+%26+Co&am=0.01&tn=ignored`, { width: 1536 }),
+      name: "upi-test.png",
+      mimeType: "image/png",
+      buffer: await QRCode.toBuffer(`upi://pay?pa=${encodeURIComponent(upiId)}&pn=Riya+%26+Co&am=0.01&tn=ignored`, {
+        width: 1536,
+      }),
     };
 
     async function captureScan(state: "confirm" | "fallback") {
@@ -98,15 +102,21 @@ test("UPI is available to the payer and admins for the unrecorded amount", async
       await receiver.evaluate(() => document.fonts.ready);
       await receiver.locator(".upi-settings").evaluate((element) => element.scrollIntoView({ block: "center" }));
       await receiver.screenshot({
-        path: path.join(directory, `${info.project.name}-${state}.png`), scale: "css", animations: "disabled",
+        path: path.join(directory, `${info.project.name}-${state}.png`),
+        scale: "css",
+        animations: "disabled",
       });
     }
 
     await upload.setInputFiles({ name: "not-an-image.txt", mimeType: "text/plain", buffer: Buffer.from("test") });
     await expect(receiver.getByRole("alert").filter({ hasText: "Choose a PNG, JPEG or WebP image." })).toBeVisible();
     await upload.setInputFiles({ name: "large.png", mimeType: "image/png", buffer: Buffer.alloc(10_000_001) });
-    await expect(receiver.getByRole("alert").filter({ hasText: "Choose an image that is 10 MB or smaller." })).toBeVisible();
-    const blankImage = await receiver.evaluate(() => document.createElement("canvas").toDataURL("image/png").split(",")[1]);
+    await expect(
+      receiver.getByRole("alert").filter({ hasText: "Choose an image that is 10 MB or smaller." }),
+    ).toBeVisible();
+    const blankImage = await receiver.evaluate(
+      () => document.createElement("canvas").toDataURL("image/png").split(",")[1],
+    );
     await upload.setInputFiles({ name: "blank.png", mimeType: "image/png", buffer: Buffer.from(blankImage, "base64") });
     await expect(fallback).toBeVisible();
     await expect(upiInput).toBeFocused();
@@ -147,7 +157,8 @@ test("UPI is available to the payer and admins for the unrecorded amount", async
     await expect(link(receiver)).toHaveCount(0);
     await expect(qr(receiver)).toHaveCount(0);
 
-    const href = "upi://pay?pa=riya.sample%40demobank&pn=Riya%20%26%20Co&am=600.00&cu=INR&tn=Jaipur%20%26%20Udaipur%20settlement";
+    const href =
+      "upi://pay?pa=riya.sample%40demobank&pn=Riya%20%26%20Co&am=600.00&cu=INR&tn=Jaipur%20%26%20Udaipur%20settlement";
     await expect(link(payer)).toHaveAttribute("href", href, { timeout: 24_000 });
     await expect(plan(payer).getByText("Ask Karan to add a UPI ID")).toBeVisible();
     if (info.project.name === "desktop") {
@@ -164,7 +175,10 @@ test("UPI is available to the payer and admins for the unrecorded amount", async
       await plan(payer).evaluate((element) => element.scrollIntoView({ block: "center" }));
       await payer.screenshot({
         path: path.join(screenshots, `${info.project.name}-settlement.jpg`),
-        scale: "css", type: "jpeg", quality: 94, animations: "disabled",
+        scale: "css",
+        type: "jpeg",
+        quality: 94,
+        animations: "disabled",
       });
     }
 
@@ -178,7 +192,9 @@ test("UPI is available to the payer and admins for the unrecorded amount", async
     await expect(qr(observer)).toHaveCount(0);
     await expect(plan(observer).getByText(/to add a UPI ID/)).toHaveCount(0);
 
-    const transfer = plan(payer).getByRole("listitem").filter({ hasText: `${payerName} → ${receiverName}` });
+    const transfer = plan(payer)
+      .getByRole("listitem")
+      .filter({ hasText: `${payerName} → ${receiverName}` });
     await transfer.getByRole("button", { name: "Mark paid" }).click();
     await expect(transfer.getByLabel("Payment amount (₹)")).toHaveValue("600.00");
     await transfer.getByLabel("Payment amount (₹)").fill("250.01");

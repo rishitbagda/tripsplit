@@ -19,9 +19,10 @@ async function lookupStop(name: string): Promise<Coords | null> {
     const response = await fetch(nominatimUrl(name), { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`geocode ${response.status}`);
     const hit = parseNominatim(await response.json());
-    window.localStorage.setItem(geoCacheKey(name), JSON.stringify(
-      hit ? { kind: "hit", ...hit } : { kind: "miss", at: Date.now() },
-    ));
+    window.localStorage.setItem(
+      geoCacheKey(name),
+      JSON.stringify(hit ? { kind: "hit", ...hit } : { kind: "miss", at: Date.now() }),
+    );
     return hit;
   } catch {
     // Skip an unresolved stop so the other route points can still render.
@@ -45,7 +46,9 @@ function drawRouteMap(L: typeof import("leaflet"), container: HTMLDivElement, po
       weight: 2,
       fillColor: "#1c1712",
       fillOpacity: 0.9,
-    }).addTo(instance).bindTooltip(`${index + 1}. ${stop.name}`, { permanent: true, direction: "top", offset: [0, -10] });
+    })
+      .addTo(instance)
+      .bindTooltip(`${index + 1}. ${stop.name}`, { permanent: true, direction: "top", offset: [0, -10] });
   });
   if (latLngs.length > 1) {
     L.polyline(latLngs, { color: "#e8a33d", weight: 3, dashArray: "6 8" }).addTo(instance);
@@ -78,7 +81,9 @@ export function RouteMap({ stops }: { stops: Stop[] }) {
       setPoints(resolved);
       setStatus(resolved.length ? "ready" : "unavailable");
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [stops]);
 
   // Draw the map once points are known.
@@ -90,14 +95,19 @@ export function RouteMap({ stops }: { stops: Stop[] }) {
       if (disposed || !container.current || map.current) return;
       map.current = drawRouteMap(L, container.current, points);
     })();
-    return () => { disposed = true; };
+    return () => {
+      disposed = true;
+    };
   }, [status, points]);
 
   // Tear the map down when the card unmounts.
-  useEffect(() => () => {
-    map.current?.remove();
-    map.current = null;
-  }, []);
+  useEffect(
+    () => () => {
+      map.current?.remove();
+      map.current = null;
+    },
+    [],
+  );
 
   return (
     <section className="glass map-card" aria-label="Route map">
@@ -108,7 +118,9 @@ export function RouteMap({ stops }: { stops: Stop[] }) {
       )}
       <div ref={container} className="map-canvas" hidden={status !== "ready"} role="presentation" />
       {status === "ready" && points.length < stops.length && (
-        <p className="map-note">{stops.length - points.length} stop(s) could not be located and are skipped on the map.</p>
+        <p className="map-note">
+          {stops.length - points.length} stop(s) could not be located and are skipped on the map.
+        </p>
       )}
     </section>
   );

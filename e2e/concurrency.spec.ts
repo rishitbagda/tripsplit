@@ -1,7 +1,11 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 const day = (o: number) => new Date(Date.now() + o * 86_400_000).toISOString().slice(0, 10);
 
-test("simultaneous writers: no lost expenses, safe same-expense edits, add racing close", async ({ page, browser, baseURL }) => {
+test("simultaneous writers: no lost expenses, safe same-expense edits, add racing close", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
   test.setTimeout(240_000);
   const contexts: BrowserContext[] = [];
   const tab = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
@@ -43,7 +47,11 @@ test("simultaneous writers: no lost expenses, safe same-expense edits, add racin
     for (const p of [page, riya, karan]) await p.reload();
 
     // A) Three people add different expenses at the same moment.
-    const entries: [Page, string, string, number][] = [[page, "Aman lunch", "100.00", 10000], [riya, "Riya cab", "250.50", 25050], [karan, "Karan snacks", "75.25", 7525]];
+    const entries: [Page, string, string, number][] = [
+      [page, "Aman lunch", "100.00", 10000],
+      [riya, "Riya cab", "250.50", 25050],
+      [karan, "Karan snacks", "75.25", 7525],
+    ];
     for (const [p, t, a] of entries) await openForm(p, t, a);
     await Promise.all(entries.map(([p]) => p.getByRole("button", { name: "Save expense" }).click()));
     for (const [p] of entries) {
@@ -65,7 +73,10 @@ test("simultaneous writers: no lost expenses, safe same-expense edits, add racin
     expect(parse("Riya")).toMatch(/is owed/);
     expect(parse("Aman")).toMatch(/owes/);
     expect(parse("Karan")).toMatch(/owes/);
-    const cents = (s: string) => { const n = Math.round(parseFloat(s.match(/₹([\d,]+\.\d{2})/)![1].replace(/,/g, "")) * 100); return /is owed/.test(s) ? n : /owes/.test(s) ? -n : 0; };
+    const cents = (s: string) => {
+      const n = Math.round(parseFloat(s.match(/₹([\d,]+\.\d{2})/)![1].replace(/,/g, "")) * 100);
+      return /is owed/.test(s) ? n : /owes/.test(s) ? -n : 0;
+    };
     expect(["Aman", "Riya", "Karan"].reduce((sum, n) => sum + cents(parse(n)), 0)).toBe(0);
     // Riya paid 250.50 and consumes a third of 425.75 (141.91 or 141.92 after paisa rounding).
     expect(Math.abs(cents(parse("Riya")) - (25050 - 14192))).toBeLessThanOrEqual(1);
@@ -95,7 +106,9 @@ test("simultaneous writers: no lost expenses, safe same-expense edits, add racin
     await expect(karan.getByRole("button", { name: "Saving…" })).toHaveCount(0, { timeout: 60_000 });
     await expect(page.getByRole("heading", { name: "Trip analysis" })).toBeVisible({ timeout: 30_000 });
     await page.reload();
-    const total = (await page.locator(".trip-hero, body").first().innerText()).match(/TRIP TOTAL\s*₹([\d,]+\.\d{2})/i)?.[1];
+    const total = (await page.locator(".trip-hero, body").first().innerText()).match(
+      /TRIP TOTAL\s*₹([\d,]+\.\d{2})/i,
+    )?.[1];
     expect(["485.75", "425.75"]).toContain(total);
     await karan.reload();
     await expect(karan.getByText("Trip closed").first()).toBeVisible();
@@ -104,7 +117,14 @@ test("simultaneous writers: no lost expenses, safe same-expense edits, add racin
     expect(total).toBe(included ? "485.75" : "425.75");
     await tab(karan, "Analysis").click();
     await expect(karan.getByText(`₹${total}`).first()).toBeVisible();
-    console.log("RACE-CLOSE", included ? "expense landed before close and is in the analysis" : "expense rejected after close, analysis excludes it", "total", total);
+    console.log(
+      "RACE-CLOSE",
+      included
+        ? "expense landed before close and is in the analysis"
+        : "expense rejected after close, analysis excludes it",
+      "total",
+      total,
+    );
   } finally {
     for (const c of contexts) await c.close();
   }

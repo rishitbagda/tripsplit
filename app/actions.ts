@@ -8,7 +8,14 @@
  * refresh rather than an error.
  */
 
-import { authenticatedState, createMembership, joinMembership, tripRpc, TripServiceError, type Session } from "../lib/supabase-admin";
+import {
+  authenticatedState,
+  createMembership,
+  joinMembership,
+  tripRpc,
+  TripServiceError,
+  type Session,
+} from "../lib/supabase-admin";
 import { assertSameOrigin, getSession, setSession } from "../lib/trip-session";
 import { FormError, parseTripDates, requireFormText } from "../lib/trip-forms";
 import { runTripOperation, type TripOperation } from "../lib/trip-operations";
@@ -56,12 +63,15 @@ export async function enterTrip(kind: "create" | "join", form: FormData): Promis
       if (!start_date || !end_date) throw new FormError("Start and end dates are required.");
       const origin = requireFormText(form, "origin");
       const destination = requireFormText(form, "destination");
-      const via = form.getAll("via").flatMap((item) => typeof item === "string" && item.trim() ? [item.trim()] : []);
-      if (via.length > MAX_INITIAL_ROUTE_STOPS || via.some((city) => city.length > MAX_STOP_NAME_LENGTH)) throw new FormError("Add up to 8 stops of at most 80 characters.");
+      const via = form.getAll("via").flatMap((item) => (typeof item === "string" && item.trim() ? [item.trim()] : []));
+      if (via.length > MAX_INITIAL_ROUTE_STOPS || via.some((city) => city.length > MAX_STOP_NAME_LENGTH))
+        throw new FormError("Add up to 8 stops of at most 80 characters.");
       const session = await createMembership({
         name: requireFormText(form, "name"),
-        origin, destination,
-        start_date, end_date,
+        origin,
+        destination,
+        start_date,
+        end_date,
         base_currency: "INR",
         admin_name: requireFormText(form, "admin_name"),
       });

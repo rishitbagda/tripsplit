@@ -3,7 +3,8 @@ import path from "node:path";
 const day = (o: number) => new Date(Date.now() + o * 86_400_000).toISOString().slice(0, 10);
 test("typed-code join: invalid codes rejected, mid-trip code join works", async ({ page, browser, baseURL }, info) => {
   const folder = process.env.TRIPSPLIT_SCREENSHOTS ?? "/tmp/codeshots";
-  const join = (p: import("@playwright/test").Page) => p.locator("form").filter({ has: p.getByRole("heading", { name: "Join a trip" }) });
+  const join = (p: import("@playwright/test").Page) =>
+    p.locator("form").filter({ has: p.getByRole("heading", { name: "Join a trip" }) });
   await page.goto("/");
   const create = page.locator("form").filter({ has: page.getByRole("heading", { name: "Create a trip" }) });
   await create.getByLabel("Trip name").fill("Code Join Check");
@@ -41,7 +42,12 @@ test("typed-code join: invalid codes rejected, mid-trip code join works", async 
     expect(alert.length).toBeGreaterThan(0);
   }
   console.log("INVALID", results.join(" ;; "));
-  await g.screenshot({ path: path.join(folder, `code-invalid-${info.project.name}.jpg`), type: "jpeg", quality: 85, fullPage: true });
+  await g.screenshot({
+    path: path.join(folder, `code-invalid-${info.project.name}.jpg`),
+    type: "jpeg",
+    quality: 85,
+    fullPage: true,
+  });
   await f.getByLabel("Trip code").fill(code.toLowerCase());
   await f.getByLabel("Your name").fill("Latecomer");
   await f.getByRole("button", { name: "Join", exact: true }).click();
@@ -49,6 +55,11 @@ test("typed-code join: invalid codes rejected, mid-trip code join works", async 
   await expect(g.getByRole("heading", { name: "Code Join Check" })).toBeVisible();
   await expect(g.getByRole("button", { name: /Early dinner/ })).toBeVisible();
   await expect(g.locator(".travellers")).toContainText("Latecomer");
-  await g.screenshot({ path: path.join(folder, `code-joined-${info.project.name}.jpg`), type: "jpeg", quality: 85, fullPage: true });
+  await g.screenshot({
+    path: path.join(folder, `code-joined-${info.project.name}.jpg`),
+    type: "jpeg",
+    quality: 85,
+    fullPage: true,
+  });
   await ctx.close();
 });

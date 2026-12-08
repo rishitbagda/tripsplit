@@ -34,7 +34,7 @@ function admin() {
 
 async function cachedBody(name: string): Promise<string | null> {
   try {
-    const { data, error } = await admin()?.rpc("get_stop_suggestion", { p_name: name }) ?? {};
+    const { data, error } = (await admin()?.rpc("get_stop_suggestion", { p_name: name })) ?? {};
     if (error || !data) return null;
     return typeof data === "string" ? data : null;
   } catch {
@@ -45,7 +45,7 @@ async function cachedBody(name: string): Promise<string | null> {
 
 async function callsToday(): Promise<number> {
   try {
-    const { data, error } = await admin()?.rpc("suggestion_calls_today") ?? {};
+    const { data, error } = (await admin()?.rpc("suggestion_calls_today")) ?? {};
     if (error || typeof data !== "number") return memoryCallsToday();
     return data;
   } catch {

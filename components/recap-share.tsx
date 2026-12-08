@@ -32,17 +32,37 @@ export function RecapShare({ token }: { token: string | null }) {
     }
   }
 
-  return <section className="glass form-card recap-share" aria-labelledby="recap-share-title">
-    <h3 id="recap-share-title">Share recap</h3>
-    <p className="muted">{link ? "Anyone with this link can view the trip recap, including the full spend history (expense titles, who paid, amounts and splits)." : "Sharing is off. Turn it on to create a public, read-only link."}</p>
-    {link ? <>
-      <a href={link} target="_blank" rel="noopener noreferrer">{link}</a>
-      <div className="actions">
-        <button type="button" onClick={() => copy(link)}>Copy</button>
-        <button type="button" disabled={pending} onClick={() => update("enable")}>Regenerate link</button>
-        <button type="button" disabled={pending} onClick={() => update("disable")}>Turn off sharing</button>
-      </div>
-    </> : <button type="button" className="solid" disabled={pending} onClick={() => update("enable")}>Share trip recap</button>}
-    {notice && <p role="status">{notice}</p>}
-  </section>;
+  return (
+    <section className="glass form-card recap-share" aria-labelledby="recap-share-title">
+      <h3 id="recap-share-title">Share recap</h3>
+      <p className="muted">
+        {link
+          ? "Anyone with this link can view the trip recap, including the full spend history (expense titles, who paid, amounts and splits)."
+          : "Sharing is off. Turn it on to create a public, read-only link."}
+      </p>
+      {link ? (
+        <>
+          <a href={link} target="_blank" rel="noopener noreferrer">
+            {link}
+          </a>
+          <div className="actions">
+            <button type="button" onClick={() => copy(link)}>
+              Copy
+            </button>
+            <button type="button" disabled={pending} onClick={() => update("enable")}>
+              Regenerate link
+            </button>
+            <button type="button" disabled={pending} onClick={() => update("disable")}>
+              Turn off sharing
+            </button>
+          </div>
+        </>
+      ) : (
+        <button type="button" className="solid" disabled={pending} onClick={() => update("enable")}>
+          Share trip recap
+        </button>
+      )}
+      {notice && <p role="status">{notice}</p>}
+    </section>
+  );
 }

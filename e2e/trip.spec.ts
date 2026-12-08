@@ -10,7 +10,16 @@ async function capture(page: Page, name: string, info: TestInfo) {
   const folder = path.join(root, info.project.name);
   await mkdir(folder, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(folder, `${name}.jpg`), fullPage: true, mask: [page.locator(".invite code")], maskColor: "#44321c", scale: "css", type: "jpeg", quality: 90, animations: "disabled" });
+  await page.screenshot({
+    path: path.join(folder, `${name}.jpg`),
+    fullPage: true,
+    mask: [page.locator(".invite code")],
+    maskColor: "#44321c",
+    scale: "css",
+    type: "jpeg",
+    quality: 90,
+    animations: "disabled",
+  });
 }
 
 function section(page: Page, name: string) {
@@ -171,7 +180,9 @@ test("fresh trip from invite joins to persisted close analysis", async ({ page, 
     await expect(leg.getByRole("option")).toHaveText(["car", "bus", "train", "flight", "bike", "walk"]);
     await leg.selectOption("train");
     await page.locator(".leg-form").filter({ has: leg }).getByRole("button", { name: "Save mode" }).click();
-    const editJaipur = page.getByRole("article", { name: "Jaipur", exact: true }).getByRole("button", { name: "Edit stop" });
+    const editJaipur = page
+      .getByRole("article", { name: "Jaipur", exact: true })
+      .getByRole("button", { name: "Edit stop" });
     await editJaipur.click();
     await page.getByRole("button", { name: "Save stop" }).click();
     await expect(editJaipur).toBeEnabled();
@@ -181,7 +192,8 @@ test("fresh trip from invite joins to persisted close analysis", async ({ page, 
     await section(linkMember, "Route").click();
     await refreshOnFocus(linkMember);
     await expect(linkMember.getByLabel("Travel mode to Jaipur")).toHaveValue("train");
-    const editDelhi = (owner: Page) => owner.getByRole("article", { name: "Delhi", exact: true }).getByRole("button", { name: "Edit stop" });
+    const editDelhi = (owner: Page) =>
+      owner.getByRole("article", { name: "Delhi", exact: true }).getByRole("button", { name: "Edit stop" });
     await editDelhi(linkMember).click();
     await linkMember.getByLabel("Notes").fill("Stale edit");
     await editDelhi(page).click();
@@ -194,7 +206,10 @@ test("fresh trip from invite joins to persisted close analysis", async ({ page, 
     await expect(linkMember.getByText("Stale edit")).toHaveCount(0);
     await addStop(page, "Amber");
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("article", { name: "Amber", exact: true }).getByRole("button", { name: "Remove stop" }).click();
+    await page
+      .getByRole("article", { name: "Amber", exact: true })
+      .getByRole("button", { name: "Remove stop" })
+      .click();
     await expect(page.getByRole("article", { name: "Amber", exact: true })).toHaveCount(0);
     await capture(page, "04-trip-route", info);
 
@@ -262,7 +277,10 @@ test("demo works without a cookie and exposes no mutation controls", async ({ pa
   await section(page, "Members").click();
   await expect(page.getByRole("button", { name: /Mark left|Save role|Leave trip/ })).toHaveCount(0);
   await section(page, "Expenses").click();
-  await page.getByRole("button", { name: /^Hotel/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Hotel/ })
+    .first()
+    .click();
   await expect(page.getByRole("region", { name: "Expense detail" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Edit expense|Delete expense/ })).toHaveCount(0);
 });
@@ -277,18 +295,21 @@ test("missing Origin cannot create a trip and malformed sessions expire", async 
   await create.getByLabel("Start date").fill(day(0));
   await create.getByLabel("End date").fill(day(1));
   await create.getByLabel("Your name").fill("Aman");
-  await page.route((url) => url.origin === origin && url.pathname === "/", async (route) => {
-    if (route.request().method() !== "POST") return route.continue();
-    const headers = await route.request().allHeaders();
-    delete headers.origin;
-    // Replay with the API client so Chromium cannot restore its own Origin header.
-    const response = await page.request.post(route.request().url(), {
-      headers,
-      data: route.request().postDataBuffer() ?? undefined,
-      maxRedirects: 0,
-    });
-    await route.fulfill({ response });
-  });
+  await page.route(
+    (url) => url.origin === origin && url.pathname === "/",
+    async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      const headers = await route.request().allHeaders();
+      delete headers.origin;
+      // Replay with the API client so Chromium cannot restore its own Origin header.
+      const response = await page.request.post(route.request().url(), {
+        headers,
+        data: route.request().postDataBuffer() ?? undefined,
+        maxRedirects: 0,
+      });
+      await route.fulfill({ response });
+    },
+  );
   await create.getByRole("button", { name: "Create trip" }).click();
   await expect(create.getByRole("alert")).toContainText("could not be completed");
   expect((await page.context().cookies()).some((cookie) => cookie.name === "tripsplit_session")).toBe(false);

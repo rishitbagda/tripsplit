@@ -15,7 +15,12 @@ export function isValidVpa(vpa: string): boolean {
  * Build a upi://pay deep link for one settlement transfer: exact amount in
  * paise, payee name, and a note that ties the payment back to the trip.
  */
-export function upiPayLink({ vpa, name, amountPaise, trip }: {
+export function upiPayLink({
+  vpa,
+  name,
+  amountPaise,
+  trip,
+}: {
   vpa: string;
   name: string;
   amountPaise: number | bigint;
@@ -24,8 +29,12 @@ export function upiPayLink({ vpa, name, amountPaise, trip }: {
   const paise = BigInt(amountPaise);
   const rupees = `${paise / 100n}.${(paise % 100n).toString().padStart(2, "0")}`;
   const fields = { pa: vpa.trim(), pn: name, am: rupees, cu: "INR", tn: `${trip} settlement` };
-  return "upi://pay?" + Object.entries(fields)
-    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
+  return (
+    "upi://pay?" +
+    Object.entries(fields)
+      .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+      .join("&")
+  );
 }
 
 export function parseUpiQr(payload: string): { vpa: string; name: string } | null {

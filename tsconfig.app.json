@@ -3,16 +3,8 @@
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": [
-      "node",
-      "react",
-      "react-dom"
-    ],
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "es2022"
-    ],
+    "types": ["node", "react", "react-dom"],
+    "lib": ["dom", "dom.iterable", "es2022"],
     "jsx": "preserve",
     "isolatedModules": true,
     "noEmit": true,
@@ -36,7 +28,5 @@
     ".next/types/**/*.ts",
     "e2e/**/*.ts"
   ],
-  "exclude": [
-    "node_modules"
-  ]
+  "exclude": ["node_modules"]
 }

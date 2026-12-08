@@ -18,8 +18,12 @@ async function sql(query: string, role = "service_role"): Promise<string> {
   const db = spawn(psql, args);
   let output = "";
   let errors = "";
-  db.stdout.setEncoding("utf8").on("data", (chunk: string) => { output += chunk; });
-  db.stderr.setEncoding("utf8").on("data", (chunk: string) => { errors += chunk; });
+  db.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+    output += chunk;
+  });
+  db.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+    errors += chunk;
+  });
   db.stdin.on("error", () => {}); // psql may exit early on an intentional SQL error.
   db.stdin.end(`\\set VERBOSITY verbose\n${role ? `set role ${role};\n` : ""}${query}\n`);
   const [code] = await once(db, "close");
@@ -57,15 +61,38 @@ const sharesOf = (expense: ExpenseRow) =>
 
 test("service RPCs have restricted grants and demo seeding requires database opt-in", async () => {
   const serviceFunctions = [
-    "create_trip", "join_trip", "suggest_participants", "create_expense", "edit_expense",
-    "delete_expense", "add_stop", "edit_stop", "remove_stop", "reorder_stops", "set_leg_mode",
-    "leave_trip", "mark_left", "update_trip_settings", "set_member_role", "get_trip_state",
-    "close_trip", "seed_demo_trip",
-    "record_settlement_payment", "void_settlement_payment", "list_settlement_payments",
-    "set_member_upi", "list_member_upi", "set_trip_budget", "get_trip_budget",
-    "get_recap_share", "enable_recap_share", "disable_recap_share", "get_recap_by_token",
+    "create_trip",
+    "join_trip",
+    "suggest_participants",
+    "create_expense",
+    "edit_expense",
+    "delete_expense",
+    "add_stop",
+    "edit_stop",
+    "remove_stop",
+    "reorder_stops",
+    "set_leg_mode",
+    "leave_trip",
+    "mark_left",
+    "update_trip_settings",
+    "set_member_role",
+    "get_trip_state",
+    "close_trip",
+    "seed_demo_trip",
+    "record_settlement_payment",
+    "void_settlement_payment",
+    "list_settlement_payments",
+    "set_member_upi",
+    "list_member_upi",
+    "set_trip_budget",
+    "get_trip_budget",
+    "get_recap_share",
+    "enable_recap_share",
+    "disable_recap_share",
+    "get_recap_by_token",
   ];
-  const exposed = await value<string[]>(`
+  const exposed = await value<string[]>(
+    `
     select jsonb_agg(distinct p.proname order by p.proname)
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname = any(array[${serviceFunctions.map(literal).join(",")}])
@@ -73,9 +100,12 @@ test("service RPCs have restricted grants and demo seeding requires database opt
       and not has_function_privilege('anon', p.oid, 'execute')
       and not has_function_privilege('authenticated', p.oid, 'execute')
       and p.prosecdef and 'search_path=public, pg_temp' = any(p.proconfig);
-  `, "");
+  `,
+    "",
+  );
   assert.deepEqual(exposed, serviceFunctions.sort());
-  const leaked = await value<number>(`
+  const leaked = await value<number>(
+    `
     select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
       and (p.proname = any(array[${serviceFunctions.map(literal).join(",")}])
@@ -83,27 +113,41 @@ test("service RPCs have restricted grants and demo seeding requires database opt
       and (has_function_privilege('anon', p.oid, 'execute')
         or has_function_privilege('authenticated', p.oid, 'execute')
         or (not p.prosecdef and has_function_privilege('service_role', p.oid, 'execute')));
-  `, "");
+  `,
+    "",
+  );
   assert.equal(leaked, 0);
 
   // The demo opt-in flag table must not be writable by the API service role.
   await assert.rejects(
     sql(`insert into public._internal_flags(name, enabled) values ('demo_seed', true);`),
-    /permission denied/);
-  await assert.rejects(sql(`
+    /permission denied/,
+  );
+  await assert.rejects(
+    sql(
+      `
     delete from public._internal_flags where name = 'demo_seed';
     begin;
     set local role service_role;
     select * from public.create_trip('Guard',null,null,null,null,'INR','Admin')
     \\gset caller_
     select public.seed_demo_trip(:'caller_trip_id', :'caller_session_token');
-  `, ""), /PT403: Demo seeding is disabled/);
+  `,
+      "",
+    ),
+    /PT403: Demo seeding is disabled/,
+  );
 });
 
 test("demo RPC reproduces the exact Rajasthan trip and atomically closes it", async () => {
   const { before, after, analysis, retry, eligible } = await value<{
-    before: State; after: State; analysis: Analysis; retry: Analysis; eligible: string[];
-  }>(`
+    before: State;
+    after: State;
+    analysis: Analysis;
+    retry: Analysis;
+    eligible: string[];
+  }>(
+    `
     begin;
     insert into public._internal_flags(name, enabled) values ('demo_seed', true);
     set local role service_role;
@@ -124,40 +168,69 @@ test("demo RPC reproduces the exact Rajasthan trip and atomically closes it", as
       'retry', public.close_trip(:'trip_id', :'neha'),
       'eligible', public.suggest_participants(:'trip_id', :'neha', date '2026-12-13'));
     rollback;
-  `, "");
+  `,
+    "",
+  );
   const ids = Object.fromEntries(before.members.map((member) => [member.name, member.id]));
   assert.equal(before.trip.status, "open");
   assert.equal(after.trip.status, "closed");
   assert.deepEqual(after.trip.close_analysis, analysis);
   assert.deepEqual(retry, analysis);
-  assert.deepEqual(before.stops.map((stop) => stop.name), ["Delhi", "Jaipur", "Ajmer", "Pushkar", "Udaipur"]);
-  assert.deepEqual(before.legs.map((leg) => leg.mode), ["train", "car", "car", "bus"]);
-  assert.deepEqual(before.members.map((member) => member.joined_date),
-    ["2026-12-12", "2026-12-12", "2026-12-12", "2026-12-15"]);
+  assert.deepEqual(
+    before.stops.map((stop) => stop.name),
+    ["Delhi", "Jaipur", "Ajmer", "Pushkar", "Udaipur"],
+  );
+  assert.deepEqual(
+    before.legs.map((leg) => leg.mode),
+    ["train", "car", "car", "bus"],
+  );
+  assert.deepEqual(
+    before.members.map((member) => member.joined_date),
+    ["2026-12-12", "2026-12-12", "2026-12-12", "2026-12-15"],
+  );
   assert.deepEqual(eligible, [ids.Aman, ids.Riya, ids.Karan]);
-  assert.equal(before.recent_activity.find((event) => event.type === "reorder_stops")
-    ?.created_at.slice(0, 10), "2026-12-14");
+  assert.equal(
+    before.recent_activity.find((event) => event.type === "reorder_stops")?.created_at.slice(0, 10),
+    "2026-12-14",
+  );
   assert.equal(before.expenses.length, 7);
-  assert.ok(before.expenses.slice(0, 3).every((expense) => expense.splits.every((split) => split.member_id !== ids.Neha)));
-  assert.deepEqual(sharesOf(before.expenses.find((expense) => expense.title === "Chai")!),
-    splitEqual(40000, [ids.Karan, ids.Riya, ids.Aman]));
+  assert.ok(
+    before.expenses.slice(0, 3).every((expense) => expense.splits.every((split) => split.member_id !== ids.Neha)),
+  );
+  assert.deepEqual(
+    sharesOf(before.expenses.find((expense) => expense.title === "Chai")!),
+    splitEqual(40000, [ids.Karan, ids.Riya, ids.Aman]),
+  );
   assert.deepEqual(analysis.by_day, {
-    "2026-12-12": 900000, "2026-12-13": 240000, "2026-12-14": 40000,
-    "2026-12-15": 300000, "2026-12-16": 320000,
+    "2026-12-12": 900000,
+    "2026-12-13": 240000,
+    "2026-12-14": 40000,
+    "2026-12-15": 300000,
+    "2026-12-16": 320000,
   });
   assert.deepEqual(analysis.by_category, { stay: 900000, food: 460000, activities: 320000, transport: 120000 });
   assert.equal(analysis.total_paise, 1800000);
   assert.deepEqual(analysis.net_balances, {
-    [ids.Aman]: 511666, [ids.Riya]: -128333, [ids.Karan]: -428333, [ids.Neha]: 45000,
+    [ids.Aman]: 511666,
+    [ids.Riya]: -128333,
+    [ids.Karan]: -428333,
+    [ids.Neha]: 45000,
   });
-  assert.equal(Object.values(analysis.net_balances).reduce((a, b) => a + b), 0);
+  assert.equal(
+    Object.values(analysis.net_balances).reduce((a, b) => a + b),
+    0,
+  );
   assert.deepEqual(analysis.net_balances, before.net_balances);
   assert.deepEqual(analysis.settlement, settleBalances(analysis.net_balances));
   const names = Object.fromEntries(Object.entries(ids).map(([name, id]) => [id, name]));
-  assert.deepEqual(analysis.settlement.transfers.map(({ from, to, amountPaise }) =>
-    [names[from], names[to], amountPaise]).sort(), [
-    ["Karan", "Aman", 428333], ["Riya", "Aman", 83333], ["Riya", "Neha", 45000],
-  ]);
+  assert.deepEqual(
+    analysis.settlement.transfers.map(({ from, to, amountPaise }) => [names[from], names[to], amountPaise]).sort(),
+    [
+      ["Karan", "Aman", 428333],
+      ["Riya", "Aman", 83333],
+      ["Riya", "Neha", 45000],
+    ],
+  );
   assert.equal(after.recent_activity[0].type, "close_trip");
 });
 
@@ -176,7 +249,8 @@ test("SQL exact split, equal rounding and settlement agree with the TypeScript i
   assert.deepEqual(exactResult, splitExact(450000, exact));
   const nets = { [d]: 0, [e]: 0, ...computeBalances([{ amountPaise: 450000, paidBy: a, splits: exactResult }]) };
   assert.deepEqual(nets, { [a]: 250000, [b]: -180000, [c]: -70000, [d]: 0, [e]: 0 });
-  const sqlFixture = await value<{ ex: ExpenseRow; st: State }>(`
+  const sqlFixture = await value<{ ex: ExpenseRow; st: State }>(
+    `
     begin;
     select * from public.create_trip('Five members',null,null,null,null,'INR','A','UTC',clock_timestamp(),'${a}')
     \\gset t_
@@ -191,10 +265,16 @@ test("SQL exact split, equal rounding and settlement agree with the TypeScript i
     \\gset
     select jsonb_build_object('ex', :'ex'::jsonb, 'st', public.get_trip_state(:'t_trip_id', :'t_session_token'));
     rollback;
-  `, "");
+  `,
+    "",
+  );
   assert.deepEqual(sharesOf(sqlFixture.ex), exactResult);
   assert.deepEqual(sqlFixture.st.net_balances, nets);
-  for (const invalid of [{ ...exact, [c]: 69999 }, { ...exact, [c]: 70001 }, { ...exact, [c]: 70000.5 }]) {
+  for (const invalid of [
+    { ...exact, [c]: 69999 },
+    { ...exact, [c]: 70001 },
+    { ...exact, [c]: 70000.5 },
+  ]) {
     assert.throws(() => splitExact(450000, invalid));
     await assert.rejects(sql(split(450000, "exact", selected, invalid), ""), /PT400/);
   }
@@ -202,15 +282,19 @@ test("SQL exact split, equal rounding and settlement agree with the TypeScript i
   await assert.rejects(sql(split(1, "equal", [a, a]), ""), /PT400/);
 
   const fixtures = [
-    nets, { [a]: 0, [b]: 0, [c]: 0 },
+    nets,
+    { [a]: 0, [b]: 0, [c]: 0 },
     { [a]: -3, [b]: -4, [c]: 5, [d]: 2 },
     { [a]: -1, [b]: 1, [c]: -2, [d]: 2 },
     Object.fromEntries(Array.from({ length: 24 }, randomUUID).map((id, i) => [id, i < 12 ? -1 : 1])),
   ];
-  const plans = await value<Settlement[]>(`
+  const plans = await value<Settlement[]>(
+    `
     select jsonb_agg(public._settle_balances(fixture) order by ordinality)
     from jsonb_array_elements(${json(fixtures)}) with ordinality as f(fixture, ordinality);
-  `, "");
+  `,
+    "",
+  );
   assert.deepEqual(plans, fixtures.map(settleBalances));
 });
 
@@ -220,7 +304,9 @@ async function raceWrites(first: string, second: string, rejection: RegExp) {
   const holder = spawn(psql, args);
   const holderDone = once(holder, "close");
   let errors = "";
-  holder.stderr.setEncoding("utf8").on("data", (chunk: string) => { errors += chunk; });
+  holder.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+    errors += chunk;
+  });
   holder.stdin.on("error", () => {});
   const ready = new Promise<void>((resolve, reject) => {
     let seen = "";
@@ -239,8 +325,11 @@ async function raceWrites(first: string, second: string, rejection: RegExp) {
     void contender.catch(() => {});
     const deadline = Date.now() + 5000;
     while (true) {
-      const waiting = await value<boolean>(`select to_jsonb(exists(select 1 from pg_stat_activity
-        where application_name = ${literal(name)} and wait_event_type = 'Lock'));`, "");
+      const waiting = await value<boolean>(
+        `select to_jsonb(exists(select 1 from pg_stat_activity
+        where application_name = ${literal(name)} and wait_event_type = 'Lock'));`,
+        "",
+      );
       if (waiting) break;
       assert.ok(Date.now() < deadline, "second write never waited on the trip lock");
       await new Promise((resolve) => setTimeout(resolve, 25));
@@ -259,18 +348,29 @@ async function raceWrites(first: string, second: string, rejection: RegExp) {
 test("persisted mid-trip join, refresh-sync, overrides and concurrent edits", async () => {
   // Use a simulated Day 1 for the admin so the actual join RPC runs on Day 3.
   const a = randomUUID();
-  const session = await value<Session>(`
+  const session = await value<Session>(
+    `
     select to_jsonb(t) from public.create_trip('Refresh', null, null, null, null,
       'INR', 'A', 'UTC', clock_timestamp() - interval '2 days', ${literal(a)}) t;
-  `, "");
+  `,
+    "",
+  );
   const { trip_id: trip, session_token: admin } = session;
   const state = (token: string) => value<State>(`select public.get_trip_state('${trip}', '${token}');`);
   const request = randomUUID();
   try {
     const initial = await state(admin);
     const day1 = initial.members[0].joined_date;
-    const create = (token: string, id: string, title: string, payer: string, day: string,
-      participants: string[], amount: number, shares?: Record<string, number>) =>
+    const create = (
+      token: string,
+      id: string,
+      title: string,
+      payer: string,
+      day: string,
+      participants: string[],
+      amount: number,
+      shares?: Record<string, number>,
+    ) =>
       `select public.create_expense('${trip}', '${token}', '${id}', ${literal(title)},
         '${payer}', ${amount}, '${day}', 'shopping', '${shares ? "exact" : "equal"}',
         ${uuidArray(participants)}, ${shares ? json(shares) : "null"});`;
@@ -283,7 +383,8 @@ test("persisted mid-trip join, refresh-sync, overrides and concurrent edits", as
     assert.equal(snapshot.expenses.length, 1);
 
     const { member_id: b, session_token: member } = await value<{ member_id: string; session_token: string }>(
-      `select to_jsonb(j) from public.join_trip('${session.join_code}', 'B') j;`);
+      `select to_jsonb(j) from public.join_trip('${session.join_code}', 'B') j;`,
+    );
     const fromAdmin = await state(admin);
     const fromMember = await state(member);
     const day3 = fromAdmin.members.find((row) => row.id === b)!.joined_date;
@@ -298,8 +399,10 @@ test("persisted mid-trip join, refresh-sync, overrides and concurrent edits", as
     assert.deepEqual(await suggest(day1), [a]);
     assert.deepEqual(await suggest(day3), [a, b].sort());
     assert.deepEqual((await state(member)).expenses, snapshot.expenses);
-    await assert.rejects(sql(create(member, randomUUID(), "Backfill rejected", b, day1, [a, b], 100)),
-      /PT403: Ineligible members: B/);
+    await assert.rejects(
+      sql(create(member, randomUUID(), "Backfill rejected", b, day1, [a, b], 100)),
+      /PT403: Ineligible members: B/,
+    );
     const backfill = await value<ExpenseRow>(create(member, randomUUID(), "Backfill", b, day1, [a], 100));
     assert.deepEqual(sharesOf(backfill), { [a]: 100 });
     assert.equal((await state(admin)).net_balances[b], 100); // Payer credit even when ineligible.
@@ -330,12 +433,18 @@ test("persisted mid-trip join, refresh-sync, overrides and concurrent edits", as
     await assert.rejects(sql(`select public.reorder_stops('${trip}', '${member}', ${order}, 2);`), /PT409/);
     await sql(`select public.reorder_stops('${trip}', '${member}', ${order}, 3);`);
     const routed = await state(admin);
-    assert.deepEqual(routed.stops.map((stop) => stop.name), ["Finish", "Start"]);
+    assert.deepEqual(
+      routed.stops.map((stop) => stop.name),
+      ["Finish", "Start"],
+    );
     assert.equal(routed.stops[1].stay_duration, "00:25:00");
     await sql(`select public.edit_stop('${trip}', '${member}', '${firstStop.stop.id}', 4, 'Middle', 0,
       stay_duration => interval '1 hour');`);
     const moved = await state(admin);
-    assert.deepEqual(moved.stops.map((stop) => stop.name), ["Middle", "Finish"]);
+    assert.deepEqual(
+      moved.stops.map((stop) => stop.name),
+      ["Middle", "Finish"],
+    );
     assert.equal(moved.stops[0].stay_duration, "01:00:00");
     await sql(`select public.remove_stop('${trip}', '${member}', '${secondStop.stop.id}', 5);`);
     assert.deepEqual((await state(admin)).legs, []);
@@ -357,23 +466,29 @@ test("persisted mid-trip join, refresh-sync, overrides and concurrent edits", as
     assert.deepEqual((await state(member)).trip.close_analysis, analysis);
     await assert.rejects(sql(create(admin, randomUUID(), "Closed", a, day3, [a], 10)), /PT409/);
   } finally {
-    await sql(`begin;
+    await sql(
+      `begin;
       delete from public.activity_log where trip_id = '${trip}';
       delete from public.expense_splits where trip_id = '${trip}';
       delete from public.expenses where trip_id = '${trip}';
       delete from public.stops where trip_id = '${trip}';
       delete from public.members where trip_id = '${trip}';
       delete from public.trips where id = '${trip}';
-      commit;`, "");
+      commit;`,
+      "",
+    );
   }
 });
 
 test("closed-trip payments are authorized, idempotent, auditable and bounded by the frozen plan", async () => {
   const adminId = randomUUID();
-  const session = await value<Session>(`
+  const session = await value<Session>(
+    `
     select to_jsonb(t) from public.create_trip('Payments', null, null, null, null,
       'INR', 'Admin', 'UTC', clock_timestamp(), '${adminId}') t;
-  `, "");
+  `,
+    "",
+  );
   const { trip_id: trip, session_token: admin, join_code: code } = session;
   type Joined = { member_id: string; session_token: string };
   type Payment = { id: string; amount_minor: number; voided_at: string | null; voided_by_member_id: string | null };
@@ -390,7 +505,8 @@ test("closed-trip payments are authorized, idempotent, auditable and bounded by 
       `select public.record_settlement_payment('${trip}', '${actor}', '${sender}', '${receiver}', ${amount}, '${request}');`;
     const voidPayment = (actor: string, id: string) =>
       `select public.void_settlement_payment('${trip}', '${actor}', '${id}');`;
-    const frozen = () => sql(`select encode(jsonb_send(close_analysis), 'hex') from public.trips where id = '${trip}';`, "");
+    const frozen = () =>
+      sql(`select encode(jsonb_send(close_analysis), 'hex') from public.trips where id = '${trip}';`, "");
 
     await assert.rejects(sql(record(token, 5000)), /PT409: Payments can only be recorded on a closed trip/);
     await sql(`select public.create_expense('${trip}', '${recipient.session_token}', gen_random_uuid(),
@@ -401,7 +517,10 @@ test("closed-trip payments are authorized, idempotent, auditable and bounded by 
     assert.ok(before.length > 0);
     assert.deepEqual(await list(token), []);
     await assert.rejects(list("0".repeat(64)), /PT401/);
-    await assert.rejects(sql(record(admin, 100, randomUUID(), to, from)), /PT400: This transfer is not in the settlement plan/);
+    await assert.rejects(
+      sql(record(admin, 100, randomUUID(), to, from)),
+      /PT400: This transfer is not in the settlement plan/,
+    );
     await assert.rejects(sql(record(observer.session_token, 100)), /PT403/);
     await assert.rejects(sql(record(token, 0)), /PT400/);
 
@@ -414,7 +533,10 @@ test("closed-trip payments are authorized, idempotent, auditable and bounded by 
 
     const full = await value<Payment>(record(recipient.session_token, 3000));
     assert.equal(full.amount_minor, 3000);
-    assert.deepEqual((await list(observer.session_token)).map(({ id }) => id), [full.id, part.id]);
+    assert.deepEqual(
+      (await list(observer.session_token)).map(({ id }) => id),
+      [full.id, part.id],
+    );
     await assert.rejects(sql(record(token, 1)), /PT409: That is more than is still owed/);
     await assert.rejects(sql(voidPayment(recipient.session_token, part.id)), /PT403/);
     const voided = await value<Payment>(voidPayment(token, part.id));
@@ -426,38 +548,53 @@ test("closed-trip payments are authorized, idempotent, auditable and bounded by 
     await raceWrites(record(admin, 2000), record(token, 2000), /PT409: That is more than is still owed/);
     const history = await list(admin);
     assert.equal(history.length, 3);
-    assert.equal(history.filter((row) => !row.voided_at).reduce((sum, row) => sum + row.amount_minor, 0), 5000);
+    assert.equal(
+      history.filter((row) => !row.voided_at).reduce((sum, row) => sum + row.amount_minor, 0),
+      5000,
+    );
     assert.equal(await frozen(), before);
   } finally {
-    await sql(`begin;
+    await sql(
+      `begin;
       delete from public.settlement_payments where trip_id = '${trip}';
       delete from public.activity_log where trip_id = '${trip}';
       delete from public.expense_splits where trip_id = '${trip}';
       delete from public.expenses where trip_id = '${trip}';
       delete from public.members where trip_id = '${trip}';
       delete from public.trips where id = '${trip}';
-      commit;`, "");
+      commit;`,
+      "",
+    );
   }
 });
 
 test("UPI IDs belong to the caller and stay scoped to their INR trip", async () => {
-  const create = (currency: string) => value<Session>(
-    `select to_jsonb(t) from public.create_trip('UPI test', null, null, null, null, '${currency}', 'Admin') t;`);
+  const create = (currency: string) =>
+    value<Session>(
+      `select to_jsonb(t) from public.create_trip('UPI test', null, null, null, null, '${currency}', 'Admin') t;`,
+    );
   const primary = await create("INR");
   const other = await create("INR");
   const nonInr = await create("USD");
   const trip = primary.trip_id;
-  const state = (session: Session) => value<State>(
-    `select public.get_trip_state('${session.trip_id}', '${session.session_token}');`);
-  const list = (session: Session) => value<Record<string, string>>(
-    `select public.list_member_upi('${session.trip_id}', '${session.session_token}');`);
-  const set = (session: Session, vpa: string | null) => sql(
-    `select public.set_member_upi('${session.trip_id}', '${session.session_token}', ${vpa === null ? "null" : literal(vpa)});`);
-  const frozen = () => sql(`select encode(jsonb_send(close_analysis), 'hex')
-    from public.trips where id = '${trip}';`, "");
+  const state = (session: Session) =>
+    value<State>(`select public.get_trip_state('${session.trip_id}', '${session.session_token}');`);
+  const list = (session: Session) =>
+    value<Record<string, string>>(`select public.list_member_upi('${session.trip_id}', '${session.session_token}');`);
+  const set = (session: Session, vpa: string | null) =>
+    sql(
+      `select public.set_member_upi('${session.trip_id}', '${session.session_token}', ${vpa === null ? "null" : literal(vpa)});`,
+    );
+  const frozen = () =>
+    sql(
+      `select encode(jsonb_send(close_analysis), 'hex')
+    from public.trips where id = '${trip}';`,
+      "",
+    );
   try {
     const recipient = await value<{ member_id: string; session_token: string }>(
-      `select to_jsonb(j) from public.join_trip('${primary.join_code}', 'Recipient') j;`);
+      `select to_jsonb(j) from public.join_trip('${primary.join_code}', 'Recipient') j;`,
+    );
     const recipientSession = { ...primary, session_token: recipient.session_token };
     const adminId = (await state(primary)).members.find(({ name }) => name === "Admin")!.id;
     const otherId = (await state(other)).members[0].id;
@@ -471,19 +608,30 @@ test("UPI IDs belong to the caller and stay scoped to their INR trip", async () 
     await set(primary, "admin@testbank");
     await set(other, "other@testbank");
     assert.deepEqual(await list(recipientSession), {
-      [recipient.member_id]: "Recipient.Name@Bank2", [adminId]: "admin@testbank",
+      [recipient.member_id]: "Recipient.Name@Bank2",
+      [adminId]: "admin@testbank",
     });
     assert.deepEqual(await list(other), { [otherId]: "other@testbank" });
     await assert.rejects(list({ ...primary, session_token: other.session_token }), /PT401/);
     await assert.rejects(set({ ...primary, session_token: other.session_token }, "foreign@bank"), /PT401/);
-    await assert.rejects(sql(`select public.set_member_upi('${trip}', '${primary.session_token}',
-      '${recipient.member_id}', 'forged@bank');`), /42883/);
+    await assert.rejects(
+      sql(`select public.set_member_upi('${trip}', '${primary.session_token}',
+      '${recipient.member_id}', 'forged@bank');`),
+      /42883/,
+    );
     await assert.rejects(sql(`update public.member_upi set upi_id = 'forged@bank';`), /42501/);
     await assert.rejects(set(nonInr, "someone@testbank"), /PT400/);
     assert.deepEqual(await list(nonInr), {});
 
-    for (const invalid of ["a@bank", "foo@9bank", "foo@bad-bank", "foo@@bank",
-      "foo@bank\nother", `${"a".repeat(257)}@bank`, `foo@${"b".repeat(65)}`]) {
+    for (const invalid of [
+      "a@bank",
+      "foo@9bank",
+      "foo@bad-bank",
+      "foo@@bank",
+      "foo@bank\nother",
+      `${"a".repeat(257)}@bank`,
+      `foo@${"b".repeat(65)}`,
+    ]) {
       await assert.rejects(set(recipientSession, invalid), /PT400/);
     }
     assert.equal((await list(primary))[recipient.member_id], "Recipient.Name@Bank2");
@@ -499,18 +647,21 @@ test("UPI IDs belong to the caller and stay scoped to their INR trip", async () 
     assert.equal(await frozen(), before);
   } finally {
     const ids = [primary.trip_id, other.trip_id, nonInr.trip_id].map(literal).join(", ");
-    await sql(`begin;
+    await sql(
+      `begin;
       delete from public.member_upi where trip_id in (${ids});
       delete from public.activity_log where trip_id in (${ids});
       delete from public.members where trip_id in (${ids});
       delete from public.trips where id in (${ids});
-      commit;`, "");
+      commit;`,
+      "",
+    );
   }
 });
 
 test("trip budgets are validated, trip-scoped and read-only after close", async () => {
-  const create = (name: string) => value<Session>(
-    `select to_jsonb(t) from public.create_trip('${name}', null, null, null, null, 'USD', 'Admin') t;`);
+  const create = (name: string) =>
+    value<Session>(`select to_jsonb(t) from public.create_trip('${name}', null, null, null, null, 'USD', 'Admin') t;`);
   const trip = await create("Budget test");
   const other = await create("Other budget test");
   const admin = trip.session_token;
@@ -518,19 +669,28 @@ test("trip budgets are validated, trip-scoped and read-only after close", async 
     sql(`select public.set_trip_budget('${trip.trip_id}', '${token}', ${total}, ${limits});`);
   const get = (token: string, id = trip.trip_id) =>
     value(`select coalesce(public.get_trip_budget('${id}', '${token}'), 'null'::jsonb);`);
-  const frozen = () => sql(`select encode(jsonb_send(close_analysis), 'hex') from public.trips where id = '${trip.trip_id}';`, "");
+  const frozen = () =>
+    sql(`select encode(jsonb_send(close_analysis), 'hex') from public.trips where id = '${trip.trip_id}';`, "");
   try {
     const member = await value<{ session_token: string }>(
-      `select to_jsonb(j) from public.join_trip('${trip.join_code}', 'Traveller') j;`);
+      `select to_jsonb(j) from public.join_trip('${trip.join_code}', 'Traveller') j;`,
+    );
     assert.equal(await get(admin), null);
     await assert.rejects(sql("select * from public.trip_budget"), /permission denied/);
     await assert.rejects(set(member.session_token, "10000", json({ food: 2500 })), /PT403/);
     await assert.rejects(get(other.session_token), /PT401/);
     await assert.rejects(get(member.session_token, other.trip_id), /PT401/);
     for (const invalid of [
-      json({ fuel: 10 }), json({ food: 0 }), json({ food: -1 }), json({ food: 1.5 }),
-      json({ food: "10" }), json({ food: null }), json([]), "'{\"food\":9223372036854775808}'::jsonb",
-    ]) await assert.rejects(set(admin, "10000", invalid), /PT400/);
+      json({ fuel: 10 }),
+      json({ food: 0 }),
+      json({ food: -1 }),
+      json({ food: 1.5 }),
+      json({ food: "10" }),
+      json({ food: null }),
+      json([]),
+      "'{\"food\":9223372036854775808}'::jsonb",
+    ])
+      await assert.rejects(set(admin, "10000", invalid), /PT400/);
     await assert.rejects(set(admin, "0", json({ food: 2500 })), /PT400/);
 
     await set(admin, "10000", json({ food: 2500 }));
@@ -552,28 +712,38 @@ test("trip budgets are validated, trip-scoped and read-only after close", async 
     assert.equal(await frozen(), before);
   } finally {
     const ids = literal(trip.trip_id) + "," + literal(other.trip_id);
-    await sql(`begin;
+    await sql(
+      `begin;
       delete from public.trip_budget where trip_id in (${ids});
       delete from public.activity_log where trip_id in (${ids});
       delete from public.members where trip_id in (${ids});
       delete from public.trips where id in (${ids});
-      commit;`, "");
+      commit;`,
+      "",
+    );
   }
 });
 
 test("recap sharing is admin-only and projects a revocable public snapshot", async () => {
-  const { trip_id: trip, session_token: admin, join_code: code } = await value<Session>(
-    "select to_jsonb(t) from public.create_trip('Recap RPC', 'Delhi', 'Jaipur', null, null, 'INR', 'Aman') t;");
+  const {
+    trip_id: trip,
+    session_token: admin,
+    join_code: code,
+  } = await value<Session>(
+    "select to_jsonb(t) from public.create_trip('Recap RPC', 'Delhi', 'Jaipur', null, null, 'INR', 'Aman') t;",
+  );
   const member = await value<{ member_id: string; session_token: string }>(
-    `select to_jsonb(m) from public.join_trip('${code}', 'Riya') m;`);
+    `select to_jsonb(m) from public.join_trip('${code}', 'Riya') m;`,
+  );
   const call = (name: string, token = admin) => `select public.${name}('${trip}', '${token}');`;
   const enable = (token = admin) => sql(call("enable_recap_share", token));
   const status = () => sql(call("get_recap_share"));
   const recap = async (token: string) => {
     const result = await sql(`select public.get_recap_by_token(${literal(token)});`);
-    return result ? JSON.parse(result) as TripRecap : null;
+    return result ? (JSON.parse(result) as TripRecap) : null;
   };
-  const frozen = () => sql(`select encode(jsonb_send(close_analysis), 'hex') from public.trips where id = '${trip}';`, "");
+  const frozen = () =>
+    sql(`select encode(jsonb_send(close_analysis), 'hex') from public.trips where id = '${trip}';`, "");
   const upi = "aman.recap@demobank";
   try {
     await assert.rejects(enable(), /PT409/);
@@ -587,7 +757,9 @@ test("recap sharing is admin-only and projects a revocable public snapshot", asy
         '${aman}', 5000, '${date}', 'stay', 'equal', ${uuidArray([member.member_id])}, null);`);
     await sql(call("close_trip"));
     const before = await frozen();
-    await sql(`select public.record_settlement_payment('${trip}', '${admin}', '${member.member_id}', '${aman}', 1000, gen_random_uuid());`);
+    await sql(
+      `select public.record_settlement_payment('${trip}', '${admin}', '${member.member_id}', '${aman}', 1000, gen_random_uuid());`,
+    );
     assert.equal(await status(), "");
     await assert.rejects(enable(member.session_token), /PT403/);
     await assert.rejects(sql(call("disable_recap_share", member.session_token)), /PT403/);
@@ -597,24 +769,53 @@ test("recap sharing is admin-only and projects a revocable public snapshot", asy
     const first = await enable();
     assert.match(first, /^[a-f0-9]{64}$/);
     assert.equal(await status(), first);
-    const spender = topRecapHighlight([{ name: "Riya", paise: 0 }, { name: "Aman", paise: 5000 }]);
+    const spender = topRecapHighlight([
+      { name: "Riya", paise: 0 },
+      { name: "Aman", paise: 5000 },
+    ]);
     const publicRecap = await recap(first);
     const { expenses: history, ...recapWithoutHistory } = publicRecap!;
     assert.equal(history?.length, 1);
     assert.equal(history![0].title, "Private expense title");
     assert.equal(history![0].paid_by, "Aman");
     assert.equal(history![0].amount_paise, 5000);
-    assert.equal(history![0].split.reduce((sum, { paise }) => sum + paise, 0), 5000);
+    assert.equal(
+      history![0].split.reduce((sum, { paise }) => sum + paise, 0),
+      5000,
+    );
     assert.deepEqual(recapWithoutHistory, {
-      name: "Recap RPC", route: ["Delhi", "Jaipur"], start_date: null, end_date: null,
-      base_currency: "INR", total_paise: 5000, expense_count: 1, travellers: ["Aman", "Riya"],
-      biggest_spender: spender, costliest_day: { name: date, paise: 5000 },
+      name: "Recap RPC",
+      route: ["Delhi", "Jaipur"],
+      start_date: null,
+      end_date: null,
+      base_currency: "INR",
+      total_paise: 5000,
+      expense_count: 1,
+      travellers: ["Aman", "Riya"],
+      biggest_spender: spender,
+      costliest_day: { name: date, paise: 5000 },
       top_category: { name: "stay", paise: 5000 },
       settlement_plan: [{ from: "Riya", to: "Aman", paise: 5000 }],
     });
     const raw = JSON.stringify(publicRecap);
-    for (const forbidden of [trip, code, admin, member.session_token, aman, member.member_id, upi,
-      "76543", "upi", "qr", "session_token", "join_code", "member_id", "email", "payment", "budget"]) {
+    for (const forbidden of [
+      trip,
+      code,
+      admin,
+      member.session_token,
+      aman,
+      member.member_id,
+      upi,
+      "76543",
+      "upi",
+      "qr",
+      "session_token",
+      "join_code",
+      "member_id",
+      "email",
+      "payment",
+      "budget",
+    ]) {
       assert.ok(!raw.includes(forbidden), `Unexpected recap data: ${forbidden}`);
     }
 
@@ -629,14 +830,21 @@ test("recap sharing is admin-only and projects a revocable public snapshot", asy
     assert.notEqual(third, second);
     assert.deepEqual(await recap(third), publicRecap);
     assert.equal(await frozen(), before);
-    assert.equal(await sql(`
+    assert.equal(
+      await sql(
+        `
       begin;
       update public.trips set status = 'open', closed_at = null where id = '${trip}';
       set local role service_role;
       select coalesce(public.get_recap_by_token('${third}'), 'null'::jsonb);
-      rollback;`, ""), "null");
+      rollback;`,
+        "",
+      ),
+      "null",
+    );
   } finally {
-    await sql(`begin;
+    await sql(
+      `begin;
       delete from public.trip_recap_share where trip_id = '${trip}';
       delete from public.trip_budget where trip_id = '${trip}';
       delete from public.member_upi where trip_id = '${trip}';
@@ -647,6 +855,8 @@ test("recap sharing is admin-only and projects a revocable public snapshot", asy
       delete from public.stops where trip_id = '${trip}';
       delete from public.members where trip_id = '${trip}';
       delete from public.trips where id = '${trip}';
-      commit;`, "");
+      commit;`,
+      "",
+    );
   }
 });

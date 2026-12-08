@@ -10,7 +10,15 @@ async function capture(page: Page, name: string, info: TestInfo) {
   const folder = path.join(root, info.project.name);
   await mkdir(folder, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(folder, `${name}.jpg`), fullPage: false, type: "jpeg", quality: 90, animations: "disabled", mask: [page.locator(".invite code")], maskColor: "#44321c" });
+  await page.screenshot({
+    path: path.join(folder, `${name}.jpg`),
+    fullPage: false,
+    type: "jpeg",
+    quality: 90,
+    animations: "disabled",
+    mask: [page.locator(".invite code")],
+    maskColor: "#44321c",
+  });
 }
 
 // Uses only demo stops, whose cards are pre-generated: this spec never spends
@@ -29,7 +37,10 @@ test("per-stop suggestions open from the route tab", async ({ page }, info) => {
   await create.getByRole("button", { name: "Create trip" }).click();
   await expect(page).toHaveURL(/\/trip$/);
 
-  await page.getByRole("navigation", { name: "Trip sections" }).getByRole("button", { name: "Route", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Trip sections" })
+    .getByRole("button", { name: "Route", exact: true })
+    .click();
   const jaipur = page.getByRole("article", { name: "Jaipur", exact: true });
   await jaipur.getByRole("button", { name: "Around Jaipur" }).click();
   await expect(jaipur.locator(".suggestion-card")).toBeVisible({ timeout: 15_000 });

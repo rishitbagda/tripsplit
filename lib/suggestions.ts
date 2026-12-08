@@ -37,10 +37,15 @@ export function buildSuggestionPrompt(stop: string): string {
 // Pull the answer text out of a Gemini generateContent response, skipping
 // any thought parts. Returns null when the shape is not what we expect.
 export function parseGeminiText(data: unknown): string | null {
-  const candidates = (data as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] })?.candidates;
+  const candidates = (data as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] })
+    ?.candidates;
   const parts = candidates?.[0]?.content?.parts;
   if (!Array.isArray(parts)) return null;
-  const text = parts.filter((part) => part.text && !part.thought).map((part) => part.text).join("\n").trim();
+  const text = parts
+    .filter((part) => part.text && !part.thought)
+    .map((part) => part.text)
+    .join("\n")
+    .trim();
   return text || null;
 }
 
@@ -49,6 +54,10 @@ export function parseSuggestionCard(text: string): SuggestionCard | null {
   const eat = /^Eat:\s*(.+)$/m.exec(text)?.[1];
   const tip = /^Tip:\s*(.+)$/m.exec(text)?.[1];
   if (!see || !eat || !tip) return null;
-  const list = (value: string) => value.split(",").map((item) => item.trim()).filter(Boolean);
+  const list = (value: string) =>
+    value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
   return { see: list(see), eat: list(eat), tip: tip.trim() };
 }

@@ -260,8 +260,7 @@ export function settleBalances(balances: Record<string, number>): Settlement {
       if (value > 0) payees.push(index);
     });
     if (!payers.length) return slots === 0 ? [] : null;
-    if (slots < Math.max(payers.length, payees.length) ||
-        slots >= payers.length + payees.length) return null;
+    if (slots < Math.max(payers.length, payees.length) || slots >= payers.length + payees.length) return null;
 
     const key = `${slots}:${remaining.join(",")}`;
     if (memo.has(key)) return memo.get(key)!;
@@ -274,8 +273,7 @@ export function settleBalances(balances: Record<string, number>): Settlement {
         next[payee] -= amountPaise;
         const tail = reconstruct(next, slots - 1);
         if (!tail) continue;
-        const candidate = [...tail, { from: ids[payer], to: ids[payee], amountPaise }]
-          .sort(compareTransfer);
+        const candidate = [...tail, { from: ids[payer], to: ids[payee], amountPaise }].sort(compareTransfer);
         if (!best || comparePlans(candidate, best) < 0) best = candidate;
       }
     }

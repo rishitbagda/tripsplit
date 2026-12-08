@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 
 function containsSessionToken(value) {
-  return value !== null && typeof value === "object" &&
-    (Object.hasOwn(value, "session_token") || Object.values(value).some(containsSessionToken));
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    (Object.hasOwn(value, "session_token") || Object.values(value).some(containsSessionToken))
+  );
 }
 
 export function readDemoSnapshot() {

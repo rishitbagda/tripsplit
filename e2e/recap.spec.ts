@@ -73,7 +73,7 @@ test("closed trip recap works without a session and can be revoked", async ({ pa
 
     await expect(card).toHaveCount(0);
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    page.once("dialog", dialog => dialog.accept());
+    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Close trip", exact: true }).click();
     await expect(card).toContainText("Sharing is off");
     await capture(page, "admin-off", true);
@@ -100,7 +100,16 @@ test("closed trip recap works without a session and can be revoked", async ({ pa
     await expect(publicPage.getByText("Courtyard stay")).toBeVisible();
     await expect(publicPage.getByText("Aman paid · Equal split: Aman ₹800.00, Riya ₹800.00")).toBeVisible();
     const html = await response!.text();
-    for (const forbidden of [upi, "upi://", "tripsplit_session", "session_token", "join_code", invite, invite.split("/").at(-1)!, sessionToken]) {
+    for (const forbidden of [
+      upi,
+      "upi://",
+      "tripsplit_session",
+      "session_token",
+      "join_code",
+      invite,
+      invite.split("/").at(-1)!,
+      sessionToken,
+    ]) {
       expect(html).not.toContain(forbidden);
     }
     await capture(publicPage, "public-recap");

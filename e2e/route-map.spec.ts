@@ -10,7 +10,15 @@ async function capture(page: Page, name: string, info: TestInfo) {
   const folder = path.join(root, info.project.name);
   await mkdir(folder, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(folder, `${name}.jpg`), fullPage: false, type: "jpeg", quality: 90, animations: "disabled", mask: [page.locator(".invite code")], maskColor: "#44321c" });
+  await page.screenshot({
+    path: path.join(folder, `${name}.jpg`),
+    fullPage: false,
+    type: "jpeg",
+    quality: 90,
+    animations: "disabled",
+    mask: [page.locator(".invite code")],
+    maskColor: "#44321c",
+  });
 }
 
 test("route map locates stops and draws the itinerary", async ({ page }, info) => {
@@ -27,7 +35,10 @@ test("route map locates stops and draws the itinerary", async ({ page }, info) =
   await create.getByRole("button", { name: "Create trip" }).click();
   await expect(page).toHaveURL(/\/trip$/);
 
-  await page.getByRole("navigation", { name: "Trip sections" }).getByRole("button", { name: "Route", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Trip sections" })
+    .getByRole("button", { name: "Route", exact: true })
+    .click();
   const card = page.getByRole("region", { name: "Route map" });
   await expect(card).toBeVisible();
   // Geocoding runs at one lookup per second; give it room before judging.

@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  buildRoutePoints,
-  geoCacheKey,
-  parseCachedGeo,
-  parseNominatim,
-  GEO_MISS_TTL_MS,
-} from "../lib/geo";
+import { buildRoutePoints, geoCacheKey, parseCachedGeo, parseNominatim, GEO_MISS_TTL_MS } from "../lib/geo";
 
 test("geoCacheKey normalizes case and whitespace", () => {
   assert.equal(geoCacheKey("  Jaipur "), geoCacheKey("jaipur"));
@@ -32,7 +26,10 @@ test("buildRoutePoints keeps route order and skips unresolved stops", () => {
     ["c", { lat: 24.6, lon: 73.7 }],
   ]);
   const points = buildRoutePoints(stops, coords);
-  assert.deepEqual(points.map(({ stop }) => stop.id), ["a", "c"]);
+  assert.deepEqual(
+    points.map(({ stop }) => stop.id),
+    ["a", "c"],
+  );
   assert.deepEqual(points[0].point, [28.6, 77.2]);
   assert.equal(buildRoutePoints(stops, new Map()).length, 0);
 });

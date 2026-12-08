@@ -5,11 +5,7 @@
 import { useState } from "react";
 import type { SuggestionCard } from "../lib/suggestions";
 
-type State =
-  | { kind: "closed" }
-  | { kind: "loading" }
-  | { kind: "ok"; card: SuggestionCard }
-  | { kind: "unavailable" };
+type State = { kind: "closed" } | { kind: "loading" } | { kind: "ok"; card: SuggestionCard } | { kind: "unavailable" };
 
 export function StopSuggestions({ name }: { name: string }) {
   const [state, setState] = useState<State>({ kind: "closed" });
@@ -39,9 +35,15 @@ export function StopSuggestions({ name }: { name: string }) {
       {state.kind === "unavailable" && <p className="map-note">Suggestions unavailable right now.</p>}
       {state.kind === "ok" && (
         <div className="suggestion-card">
-          <p><strong>See</strong> · {state.card.see.join(", ")}</p>
-          <p><strong>Eat</strong> · {state.card.eat.join(", ")}</p>
-          <p><strong>Tip</strong> · {state.card.tip}</p>
+          <p>
+            <strong>See</strong> · {state.card.see.join(", ")}
+          </p>
+          <p>
+            <strong>Eat</strong> · {state.card.eat.join(", ")}
+          </p>
+          <p>
+            <strong>Tip</strong> · {state.card.tip}
+          </p>
         </div>
       )}
     </div>

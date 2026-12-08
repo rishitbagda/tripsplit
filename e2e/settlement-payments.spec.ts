@@ -16,9 +16,13 @@ test("travellers record and void installments on a closed trip", async ({ page, 
     await expect(member).toHaveURL(/\/trip$/);
     return member;
   }
-  const transfers = (owner: Page) => owner.locator("section").filter({
-    has: owner.getByRole("heading", { name: "Settlement plan", exact: true }),
-  }).getByRole("listitem");
+  const transfers = (owner: Page) =>
+    owner
+      .locator("section")
+      .filter({
+        has: owner.getByRole("heading", { name: "Settlement plan", exact: true }),
+      })
+      .getByRole("listitem");
   const transfer = (owner: Page, name: string) => transfers(owner).filter({ hasText: `${name} → Aman` });
 
   async function record(owner: Page, name: string, prefilled: string, amount = prefilled) {
@@ -47,8 +51,13 @@ test("travellers record and void installments on a closed trip", async ({ page, 
     try {
       await page.screenshot({
         path: path.join(root, `${info.project.name}-${name}.jpg`),
-        fullPage: true, mask: [page.locator(".invite code")], maskColor: "#44321c",
-        scale: "css", type: "jpeg", quality: 90, animations: "disabled",
+        fullPage: true,
+        mask: [page.locator(".invite code")],
+        maskColor: "#44321c",
+        scale: "css",
+        type: "jpeg",
+        quality: 90,
+        animations: "disabled",
       });
     } finally {
       if (viewport && info.project.name === "desktop") await page.setViewportSize(viewport);
@@ -100,7 +109,9 @@ test("travellers record and void installments on a closed trip", async ({ page, 
     await transfer(payer, "Neha").getByRole("button", { name: "Record payment" }).click();
     await expect(transfer(payer, "Neha")).toContainText("Part paid");
     await expect(transfer(payer, "Neha")).toContainText("₹250.00 of ₹600.00 paid");
-    await expect(payer.getByRole("table", { name: "Remaining balances" }).getByRole("row", { name: "Neha" })).toContainText("−₹350.00");
+    await expect(
+      payer.getByRole("table", { name: "Remaining balances" }).getByRole("row", { name: "Neha" }),
+    ).toContainText("−₹350.00");
 
     await page.reload();
     await record(page, "Riya", "600.00");

@@ -25,17 +25,18 @@ test("staticSuggestion serves every demo stop regardless of case", () => {
 
 test("buildSuggestionPrompt keeps the fixed format and embeds the stop", () => {
   const prompt = buildSuggestionPrompt("  Pushkar ");
-    assert.match(prompt, /See: /);
-    assert.match(prompt, /Eat: /);
-    assert.match(prompt, /Tip: /);
-    assert.match(prompt, /Stop: Pushkar$/);
+  assert.match(prompt, /See: /);
+  assert.match(prompt, /Eat: /);
+  assert.match(prompt, /Tip: /);
+  assert.match(prompt, /Stop: Pushkar$/);
 });
 
 test("parseGeminiText joins text parts and skips thoughts", () => {
-  const data = { candidates: [{ content: { parts: [
-    { text: "See: A\nEat: B\nTip: C" },
-    { text: "hidden reasoning", thought: true },
-  ] } }] };
+  const data = {
+    candidates: [
+      { content: { parts: [{ text: "See: A\nEat: B\nTip: C" }, { text: "hidden reasoning", thought: true }] } },
+    ],
+  };
   assert.equal(parseGeminiText(data), "See: A\nEat: B\nTip: C");
   assert.equal(parseGeminiText({}), null);
   assert.equal(parseGeminiText({ candidates: [] }), null);

@@ -8,3 +8,4 @@ docs/
 supabase/
 verification/
 *.md
+*.css

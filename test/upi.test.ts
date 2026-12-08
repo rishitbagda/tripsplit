@@ -16,7 +16,8 @@ test("rejects a missing, invalid, or ambiguous UPI ID", () => {
 
 test("ignores payment and merchant fields", () => {
   assert.deepEqual(parseUpiQr("upi://pay?pa=riya@demobank&am=0.01&tn=note&mc=1234&cu=USD"), {
-    vpa: "riya@demobank", name: "",
+    vpa: "riya@demobank",
+    name: "",
   });
 });
 
@@ -28,6 +29,7 @@ test("rejects non-UPI schemes and other UPI operations", () => {
 
 test("decodes URL-encoded addresses and display names", () => {
   assert.deepEqual(parseUpiQr("upi://pay?pa=riya%2Dtest%40demobank&pn=Riya+%26+Caf%C3%A9"), {
-    vpa: "riya-test@demobank", name: "Riya & Café",
+    vpa: "riya-test@demobank",
+    name: "Riya & Café",
   });
 });

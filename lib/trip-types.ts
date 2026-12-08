@@ -24,7 +24,7 @@ export type Expense = {
   version: number;
   title: string;
   amount_minor: number;
-  category: typeof categories[number];
+  category: (typeof categories)[number];
   expense_date: string;
   paid_by_member_id: string;
   notes: string | null;
@@ -46,7 +46,7 @@ export type Stop = {
 export type Leg = {
   from_stop_id: string;
   to_stop_id: string;
-  mode: typeof legModes[number];
+  mode: (typeof legModes)[number];
 };
 
 export type SettlementPayment = {
@@ -116,12 +116,19 @@ export function decimal(value: number) {
   return `${amount / 100n}.${String(amount % 100n).padStart(2, "0")}`;
 }
 
-const dateDisplay = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dateDisplay = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 export const dayLabel = (date: string) => dateDisplay.format(new Date(`${date}T00:00:00Z`));
 
 export const dateInZone = (timeZone: string, date = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone }).format(date);
 
 export const validDay = (date: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= "0001-01-01" &&
-  Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
+  /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+  date >= "0001-01-01" &&
+  Number.isFinite(Date.parse(date)) &&
+  new Date(date).toISOString().slice(0, 10) === date;

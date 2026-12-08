@@ -4,9 +4,7 @@
 
 export type Coords = { lat: number; lon: number };
 
-export type CachedGeo =
-  | { kind: "hit"; lat: number; lon: number }
-  | { kind: "miss"; at: number };
+export type CachedGeo = { kind: "hit"; lat: number; lon: number } | { kind: "miss"; at: number };
 
 export const GEO_CACHE_PREFIX = "ts-geo:";
 // Negative results are retried after a day; positive hits never expire.

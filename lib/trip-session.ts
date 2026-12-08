@@ -21,9 +21,14 @@ export async function getSession(): Promise<Session | null> {
     const raw = (await cookies()).get(sessionCookie)?.value;
     if (!raw) return null;
     const value = JSON.parse(raw);
-    if (typeof value.trip_id === "string" && uuid.test(value.trip_id) &&
-      typeof value.member_id === "string" && uuid.test(value.member_id) &&
-      typeof value.session_token === "string" && token.test(value.session_token)) {
+    if (
+      typeof value.trip_id === "string" &&
+      uuid.test(value.trip_id) &&
+      typeof value.member_id === "string" &&
+      uuid.test(value.member_id) &&
+      typeof value.session_token === "string" &&
+      token.test(value.session_token)
+    ) {
       return { trip_id: value.trip_id, member_id: value.member_id, session_token: value.session_token };
     }
   } catch {
@@ -53,8 +58,13 @@ export async function assertSameOrigin() {
   // Next.js also validates Server Action requests. Require an exact browser origin host here.
   if (origin && host) {
     const source = new URL(origin);
-    if (source.origin === origin && /^https?:$/.test(source.protocol) && source.host === host.toLowerCase() &&
-      (!protocol || source.protocol === `${protocol}:`)) return;
+    if (
+      source.origin === origin &&
+      /^https?:$/.test(source.protocol) &&
+      source.host === host.toLowerCase() &&
+      (!protocol || source.protocol === `${protocol}:`)
+    )
+      return;
   }
   throw new Error("The request must come from this site.");
 }

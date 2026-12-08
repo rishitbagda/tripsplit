@@ -31,7 +31,13 @@ async function decodeQr(file: File) {
   }
 }
 
-export function UpiQrUpload({ report, typedInput }: { report: Report; typedInput: RefObject<HTMLInputElement | null> }) {
+export function UpiQrUpload({
+  report,
+  typedInput,
+}: {
+  report: Report;
+  typedInput: RefObject<HTMLInputElement | null>;
+}) {
   const pending = useTripWritePending();
   const [available, setAvailable] = useState(false);
   const [decoding, setDecoding] = useState(false);
@@ -40,9 +46,11 @@ export function UpiQrUpload({ report, typedInput }: { report: Report; typedInput
   const picker = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setAvailable(typeof Image.prototype.decode === "function" &&
-      typeof URL.createObjectURL === "function" &&
-      !!document.createElement("canvas").getContext("2d"));
+    setAvailable(
+      typeof Image.prototype.decode === "function" &&
+        typeof URL.createObjectURL === "function" &&
+        !!document.createElement("canvas").getContext("2d"),
+    );
   }, []);
 
   async function scan(event: ChangeEvent<HTMLInputElement>) {
@@ -77,24 +85,51 @@ export function UpiQrUpload({ report, typedInput }: { report: Report; typedInput
   }
 
   if (!available) return null;
-  return <div className="upi-upload">
-    <div className="upi-upload-row">
-      <label className="button upi-picker">
-        Upload your UPI QR
-        <input ref={picker} type="file" accept="image/png,image/jpeg,image/webp"
-          aria-describedby="upi-image-privacy" disabled={pending || decoding} onChange={(event) => void scan(event)} />
-      </label>
-      <p id="upi-image-privacy" className="muted">The image stays on your device.</p>
+  return (
+    <div className="upi-upload">
+      <div className="upi-upload-row">
+        <label className="button upi-picker">
+          Upload your UPI QR
+          <input
+            ref={picker}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            aria-describedby="upi-image-privacy"
+            disabled={pending || decoding}
+            onChange={(event) => void scan(event)}
+          />
+        </label>
+        <p id="upi-image-privacy" className="muted">
+          The image stays on your device.
+        </p>
+      </div>
+      {decoding && <p role="status">Reading QR code…</p>}
+      {message && (
+        <p className="error" role="alert">
+          {message}
+        </p>
+      )}
+      {candidate && (
+        <UpiQrConfirmation
+          candidate={candidate}
+          report={report}
+          onSaved={() => setCandidate(null)}
+          onCancel={() => {
+            setCandidate(null);
+            picker.current?.focus();
+          }}
+        />
+      )}
     </div>
-    {decoding && <p role="status">Reading QR code…</p>}
-    {message && <p className="error" role="alert">{message}</p>}
-    {candidate && <UpiQrConfirmation candidate={candidate} report={report}
-      onSaved={() => setCandidate(null)}
-      onCancel={() => { setCandidate(null); picker.current?.focus(); }} />}
-  </div>;
+  );
 }
 
-function UpiQrConfirmation({ candidate, report, onSaved, onCancel }: {
+function UpiQrConfirmation({
+  candidate,
+  report,
+  onSaved,
+  onCancel,
+}: {
   candidate: NonNullable<ReturnType<typeof parseUpiQr>>;
   report: Report;
   onSaved: () => void;
@@ -103,7 +138,9 @@ function UpiQrConfirmation({ candidate, report, onSaved, onCancel }: {
   const { pending, error, submit } = useTripWrite(report);
   const prompt = useRef<HTMLParagraphElement>(null);
 
-  useEffect(() => { prompt.current?.focus(); }, []);
+  useEffect(() => {
+    prompt.current?.focus();
+  }, []);
 
   function confirm() {
     const form = new FormData();
@@ -114,13 +151,29 @@ function UpiQrConfirmation({ candidate, report, onSaved, onCancel }: {
     });
   }
 
-  return <div className="upi-confirm" role="group" aria-labelledby="upi-confirm-question">
-    <p id="upi-confirm-question" ref={prompt} tabIndex={-1}>Use <strong>{candidate.vpa}</strong> as your UPI ID?</p>
-    {candidate.name && <p className="muted">Name on QR · <bdi>{candidate.name.slice(0, 120)}</bdi></p>}
-    <div className="actions">
-      <button type="button" className="solid" disabled={pending} onClick={confirm}>{pending ? "Saving…" : "Confirm"}</button>
-      <button type="button" disabled={pending} onClick={onCancel}>Cancel</button>
+  return (
+    <div className="upi-confirm" role="group" aria-labelledby="upi-confirm-question">
+      <p id="upi-confirm-question" ref={prompt} tabIndex={-1}>
+        Use <strong>{candidate.vpa}</strong> as your UPI ID?
+      </p>
+      {candidate.name && (
+        <p className="muted">
+          Name on QR · <bdi>{candidate.name.slice(0, 120)}</bdi>
+        </p>
+      )}
+      <div className="actions">
+        <button type="button" className="solid" disabled={pending} onClick={confirm}>
+          {pending ? "Saving…" : "Confirm"}
+        </button>
+        <button type="button" disabled={pending} onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
-    {error && <p className="error" role="alert">{error}</p>}
-  </div>;
+  );
 }

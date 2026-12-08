@@ -26,7 +26,11 @@ function adminClient() {
 }
 
 export class TripServiceError extends Error {
-  constructor(readonly code: string, message: string, readonly retryable = false) {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly retryable = false,
+  ) {
     super(message);
   }
 }
@@ -39,15 +43,32 @@ function serviceError(error: { code: string; message: string }, status: number) 
 
 async function memberForToken(tripId: string, token: string) {
   const digest = createHash("sha256").update(token).digest("hex");
-  const { data, error, status } = await adminClient().from("members")
-    .select("id").eq("trip_id", tripId).eq("token_digest", digest).maybeSingle();
+  const { data, error, status } = await adminClient()
+    .from("members")
+    .select("id")
+    .eq("trip_id", tripId)
+    .eq("token_digest", digest)
+    .maybeSingle();
   if (error) throw serviceError(error, status);
   return data?.id as string | undefined;
 }
 
-type TripRpc = "update_trip_settings" | "close_trip" | "leave_trip" | "mark_left" | "set_member_role" |
-  "create_expense" | "edit_expense" | "delete_expense" | "add_stop" | "edit_stop" |
-  "remove_stop" | "reorder_stops" | "set_leg_mode" | "suggest_participants" | "get_trip_state";
+type TripRpc =
+  | "update_trip_settings"
+  | "close_trip"
+  | "leave_trip"
+  | "mark_left"
+  | "set_member_role"
+  | "create_expense"
+  | "edit_expense"
+  | "delete_expense"
+  | "add_stop"
+  | "edit_stop"
+  | "remove_stop"
+  | "reorder_stops"
+  | "set_leg_mode"
+  | "suggest_participants"
+  | "get_trip_state";
 
 type PaymentRpc = "record_settlement_payment" | "void_settlement_payment" | "list_settlement_payments";
 
@@ -56,7 +77,10 @@ type UpiRpc = "set_member_upi" | "list_member_upi";
 
 type RecapShareRpc = "get_recap_share" | "enable_recap_share" | "disable_recap_share";
 
-async function rpc<T>(name: RecapShareRpc | "get_recap_by_token" | TripRpc | PaymentRpc | UpiRpc | BudgetRpc | "create_trip" | "join_trip", args: Record<string, unknown>) {
+async function rpc<T>(
+  name: RecapShareRpc | "get_recap_by_token" | TripRpc | PaymentRpc | UpiRpc | BudgetRpc | "create_trip" | "join_trip",
+  args: Record<string, unknown>,
+) {
   const { data, error, status } = await adminClient().rpc(name, args);
   if (error) throw serviceError(error, status);
   return data as T;
@@ -84,8 +108,13 @@ export function upiRpc<T = unknown>(name: UpiRpc, session: Session, args: Record
 
 /** Create a trip with its founding member and return their new session. */
 export async function createMembership(fields: {
-  name: string; origin: string; destination: string; start_date: string; end_date: string;
-  base_currency: string; admin_name: string;
+  name: string;
+  origin: string;
+  destination: string;
+  start_date: string;
+  end_date: string;
+  base_currency: string;
+  admin_name: string;
 }): Promise<Session> {
   const issued = await rpc<IssuedToken & { trip_id: string }>("create_trip", fields);
   const member_id = await memberForToken(issued.trip_id, issued.session_token);
@@ -96,8 +125,11 @@ export async function createMembership(fields: {
 /** Join an existing trip by code and return the new member's session. */
 export async function joinMembership(join_code: string, display_name: string): Promise<Session> {
   // The join RPC returns the member and its token. Resolve the immutable invite code to the trip first.
-  const { data, error, status } = await adminClient().from("trips").select("id")
-    .eq("join_code", join_code).maybeSingle();
+  const { data, error, status } = await adminClient()
+    .from("trips")
+    .select("id")
+    .eq("join_code", join_code)
+    .maybeSingle();
   if (error) throw serviceError(error, status);
   if (!data) throw new TripServiceError("PT404", "Trip not found");
   const args = { join_code, display_name };
@@ -105,7 +137,9 @@ export async function joinMembership(join_code: string, display_name: string): P
   let issued: Joined;
   try {
     issued = await rpc<Joined>("join_trip", {
-      ...args, event_at: new Date().toISOString(), new_member_id: crypto.randomUUID(),
+      ...args,
+      event_at: new Date().toISOString(),
+      new_member_id: crypto.randomUUID(),
     });
   } catch (error) {
     // Migration 04 grants the two-argument wrapper to service_role. It supplies the clock and UUID.

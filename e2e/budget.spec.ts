@@ -12,8 +12,14 @@ async function capture(page: Page, name: string, info: TestInfo) {
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
-    path: path.join(folder, `${name}.jpg`), fullPage: true, scale: "css", type: "jpeg", quality: 90,
-    mask: [page.locator(".invite code")], maskColor: "#44321c", animations: "disabled",
+    path: path.join(folder, `${name}.jpg`),
+    fullPage: true,
+    scale: "css",
+    type: "jpeg",
+    quality: 90,
+    mask: [page.locator(".invite code")],
+    maskColor: "#44321c",
+    animations: "disabled",
   });
 }
 

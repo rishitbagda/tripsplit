@@ -16,8 +16,11 @@ export function requireFormText(form: FormData, key: string) {
 export function parseTripDates(form: FormData) {
   const start_date = readFormText(form, "start_date") || null;
   const end_date = readFormText(form, "end_date") || null;
-  if ((start_date && !validDay(start_date)) || (end_date && !validDay(end_date)) ||
-    (start_date && end_date && start_date > end_date)) {
+  if (
+    (start_date && !validDay(start_date)) ||
+    (end_date && !validDay(end_date)) ||
+    (start_date && end_date && start_date > end_date)
+  ) {
     throw new FormError("Enter valid dates with the end on or after the start.");
   }
   return { start_date, end_date };
@@ -30,22 +33,35 @@ export function parseExpenseForm(form: FormData) {
   const category = categories.find((item) => item === categoryInput);
   const split_mode = readFormText(form, "split_mode");
   const participant_ids = form.getAll("participant_ids").map(String);
-  if (amount_paise <= 0 || !validDay(expense_date) || !category || !participant_ids.length ||
-    (split_mode !== "equal" && split_mode !== "exact")) {
+  if (
+    amount_paise <= 0 ||
+    !validDay(expense_date) ||
+    !category ||
+    !participant_ids.length ||
+    (split_mode !== "equal" && split_mode !== "exact")
+  ) {
     throw new FormError("Enter a positive amount, date, category and at least one participant.");
   }
   let exact_shares: Record<string, number> | null = null;
   if (split_mode === "exact") {
     exact_shares = Object.fromEntries(participant_ids.map((id) => [id, paise(readFormText(form, `share-${id}`))]));
     const shares = Object.values(exact_shares);
-    if (shares.some((share) => share < 0) || shares.reduce((sum, share) => sum + BigInt(share), 0n) !== BigInt(amount_paise)) {
+    if (
+      shares.some((share) => share < 0) ||
+      shares.reduce((sum, share) => sum + BigInt(share), 0n) !== BigInt(amount_paise)
+    ) {
       throw new FormError("Exact amounts must add up to the expense amount.");
     }
   }
   return {
     title: requireFormText(form, "title"),
     paid_by: requireFormText(form, "paid_by"),
-    amount_paise, expense_date, category, split_mode, participant_ids, exact_shares,
+    amount_paise,
+    expense_date,
+    category,
+    split_mode,
+    participant_ids,
+    exact_shares,
     notes: readFormText(form, "notes") || null,
     is_fixed: form.has("is_fixed"),
   };
