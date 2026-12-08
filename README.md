@@ -64,6 +64,10 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - Multi-city routes: add cities on the way when creating a trip; they become ordered journey stops and the header shows the full route (no database change).
 - Idempotent writes, optimistic version conflicts and server-side session checks.
 
+## Open-source libraries declared
+
+Next.js, React, Tailwind CSS, Supabase client libraries, `jsqr` (reads UPI QR images in the browser), `qrcode` (draws UPI payment QR codes), Fraunces and Space Grotesk fonts (via Fontsource), Playwright and TypeScript for tests. No boilerplate template was used; all application code was written during the event window (first commit 7 Dec 2026, 14:34 IST).
+
 ## Screenshots
 
 | Desktop | Phone |
