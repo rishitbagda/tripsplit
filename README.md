@@ -81,7 +81,7 @@ app/            Next.js routes, server actions and API handlers (App Router)
 assets/         Images imported by the app (stop photos)
 components/     React components for the trip UI (expenses, route, members, analysis, UPI, recap)
 demo/           Read-only demo-trip snapshot served at /demo
-docs/           Documentation assets: README screenshots and staged verification captures
+docs/           Documentation assets: README screenshots
 e2e/            Playwright browser tests (run against a deployment)
 lib/            Shared logic: money, settlement, budgets, geo, Supabase access
 scripts/        Build and verification helpers
