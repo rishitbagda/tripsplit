@@ -18,6 +18,7 @@ Plan a multi-stop group trip, share it with friends, track who paid for what, an
 **Route**
 - Origin, destination and any number of stops. Add, edit, remove and reorder stops at any time, including in the middle of a planned route.
 - A travel mode for each leg: car, bus, train, flight, bike or walk. Each stop carries arrival and departure times, length of stay and notes.
+- A route map (OpenStreetMap) draws every stop in order; stop names are located with the free Nominatim geocoder, cached in the browser, and the route list stays fully usable if the map cannot load.
 
 **Expenses and balances**
 - Title, amount, category (stay, food, transport, activities, shopping, other), date, one payer and the people it is split among.
@@ -62,6 +63,7 @@ Next.js 15 (App Router, React 19, server actions), TypeScript, Supabase Postgres
 - [Shareable recap](#extra-feature-shareable-recap) for closed trips.
 - Download the shareable recap as a PDF from the recap page (browser print to PDF, no extra service). The recap includes a spend history of every expense with payer, category and split.
 - Multi-city routes: add cities on the way when creating a trip; they become ordered journey stops and the header shows the full route (no database change).
+- Route map on OpenStreetMap tiles, with per-browser geocode caching and a graceful fallback (no API key needed).
 - Idempotent writes, optimistic version conflicts and server-side session checks.
 
 ## Open-source libraries declared

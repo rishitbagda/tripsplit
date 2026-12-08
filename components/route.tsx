@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { stopPhoto } from "../lib/stop-photos";
+import { RouteMap } from "./route-map";
 import { legModes, type Stop, type TripState } from "../lib/trip-types";
 import { useTripWritePending, WriteForm, type Report } from "./trip-write";
 
@@ -49,6 +50,7 @@ export function Route({ state, report, editable, selectStop }: {
       </>}
     </WriteForm>}
     {!stops.length && <div className="glass empty"><h3>No stops yet</h3><p>Add a stop to start mapping your route.</p></div>}
+    {stops.length > 0 && <RouteMap stops={stops} />}
     <ol className="itinerary">
       {stops.map((stop, index) => {
         const leg = index > 0 ? legs.find((item) => item.from_stop_id === stops[index - 1].id && item.to_stop_id === stop.id) : undefined;

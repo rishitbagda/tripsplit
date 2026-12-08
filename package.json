@@ -7,7 +7,7 @@
   },
   "packageManager": "pnpm@10.18.3",
   "scripts": {
-    "test": "tsc -p tsconfig.json && node --test .test-build/test/money.test.js .test-build/test/budget.test.js .test-build/test/upi.test.js .test-build/test/recap.test.js",
+    "test": "tsc -p tsconfig.json && node --test .test-build/test/money.test.js .test-build/test/budget.test.js .test-build/test/upi.test.js .test-build/test/recap.test.js .test-build/test/geo.test.js",
     "test:rpc": "tsc -p tsconfig.json && node --test .test-build/test/rpc.test.js",
     "dev": "next dev",
     "build": "node scripts/verify-demo.mjs && next build",
@@ -17,6 +17,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "20.19.17",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
@@ -31,6 +32,7 @@
     "@supabase/ssr": "~0.8.0",
     "@supabase/supabase-js": "2.89.0",
     "jsqr": "^1.4.0",
+    "leaflet": "^1.9.4",
     "next": "^15.5.29",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
